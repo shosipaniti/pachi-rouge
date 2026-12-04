@@ -41,6 +41,21 @@
 #handle span{position:absolute;top:14%;font:900 2.8cqw system-ui}#handle:active:enabled{background:#a0e8ff30}
 .cabreadout{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:12px 0 0;background:#14151d;border:1px solid #363543;border-radius:5px;padding:8px;font-size:11px;color:#cac6d5}.cabreadout strong{color:var(--mint)}
 @media(max-width:720px){.machine{padding:9px}.cabinet .mode{font-size:8px;padding:1px 4px}.cabreadout{font-size:10px}.cabinet .fx small,.cabinet .fx em{font-size:8px}}
+
+.machine,.machine *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#shoot,#handle,#pushCap{touch-action:none}
+.firing #handle{background:#a4f9ed35}
+.cabinet .fieldwrap{inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none}
+.cabinet .screen{left:20%;width:60%;top:23.5%;height:29%}
+.reserve{display:flex;align-items:center;gap:8px;justify-content:center;background:#15151e;padding:8px;color:#d5cfe0;font-size:12px}
+.reserve strong{font-size:11px;margin-right:5px}.lamps{display:inline-flex;gap:5px}
+.lamp{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font:bold 10px sans-serif;color:#181723;background:#22212f;border:1px solid #494656}
+.lamp.lit{background:radial-gradient(at 33% 24%,white,var(--bulb) 40%,color-mix(in srgb,var(--bulb) 48%,#241d26));box-shadow:0 0 5px var(--bulb)}
+.feed select{border-radius:4px;background:#20212b;color:#eae6ed;font:inherit;border:1px solid #494554;padding:3px}
+.cabinet .reserve{position:absolute;top:50.7%;left:50%;transform:translateX(-50%);background:#10121cf5;border:1px solid #40394b;border-radius:4px;white-space:nowrap;gap:1.1cqw;padding:.5cqw 1.3cqw;pointer-events:none;line-height:1}
+.cabinet .reserve strong{font-size:clamp(8px,1.9cqw,11px);margin-right:0}
+.cabinet .lamp{width:clamp(10px,2.5cqw,14px);height:clamp(10px,2.5cqw,14px);font-size:clamp(8px,1.6cqw,10px)}
+.cabinet .lamps{gap:.8cqw}.cabinet .screenmsg{bottom:9%}
 </style>
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
@@ -54,13 +69,14 @@
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
     <div id="relic" aria-hidden="true"><i></i><i></i><div><b>夜 行 門</b></div></div>
-    <div class="fieldwrap"><canvas id="field" width="560" height="154" aria-label="釘と入賞口を通る玉の軌道"></canvas></div>
+    <div class="fieldwrap"><canvas id="field" width="560" height="700" aria-label="釘と入賞口を通る玉の軌道"></canvas></div>
   </div>
+  <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong>保留</strong><span id="lamps" class="lamps"></span></div>
   <span class="pilotlamp" aria-hidden="true"></span>
   <button id="pushCap" aria-label="演出ボタンを押す" disabled>PUSH</button>
   <button id="handle" aria-label="ハンドルで発射"><span>発射</span></button>
 </div>
-<div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div></section>
+<div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div></section>
 <section class="logbox"><div class="loghead"><h2><i data-icon="activity"></i>プレイログ</h2><small class="micro">PLAY LOG</small></div><div class="logs" id="logs" aria-live="polite"></div></section></div>
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備ショップ</h2><span class="micro">ITEM SHOP</span></div><div class="panelbody"><div class="shopnote"><span>チケットで購入・強化</span><b id="ticketcount"></b></div><div class="items" id="items"></div></div></section><section class="panel goal"><div><label for="progress">ラウンド目標の達成率</label><b id="percent"></b></div><progress id="progress" max="100"></progress></section></aside></div>
 <footer><span>PACHI//BYTE &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
@@ -97,26 +113,31 @@ let digits=[7,7,7],hot=false,particles=0;
 function paint(){c.drawImage(bg,0,0);for(let i=0;i<3;i++)digit(digits[i],153+i*96,61,hot);if(particles){for(let i=0;i<45;i++){let a=i*2.4,t=particles*(1+i%4);c.fillStyle=['#ffdb91','#bb9cff','#9cffe8'][i%3];c.fillRect(280+Math.cos(a)*t*3,101+Math.sin(a)*t*.94,3,2)}}}
 paint();
 const suits=[{name:'予兆アンテナ',color:'#ff95b3',effect:'先バレ時の大当り配当',factor:2},{name:'振動コイル',color:'#81e5cf',effect:'振動予告時の大当り配当',factor:2.5},{name:'加速コア',color:'#ffc673',effect:'RUSH突入ごとに基礎倍率',factor:1.5}];
-const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null});
+const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null,stock:[],air:[],aim:"auto",goalReached:false});
 let s=fresh(),sound=true,busy=false,context;try{let saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.gear)&&Array.isArray(saved.logs))s={...fresh(),shots:saved.spin,...saved};sound=localStorage.getItem('pb-sound')!=='off'}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(s));$('saveStatus').textContent='自動セーブ済み'}catch{$('saveStatus').textContent='今回のプレイのみ保存'}}
 function log(tag,msg){s.logs.unshift({turn:s.spin,tag,msg});s.logs.length=Math.min(s.logs.length,50)}
 function logs(){const el=$('logs');el.replaceChildren();s.logs.forEach(l=>{let row=document.createElement('div');row.className='line';for(const [cl,txt] of [['stamp','#'+String(l.turn).padStart(3,'0')],['tag',l.tag],['',l.msg]]){let a=document.createElement('span');a.className=cl;a.textContent=txt;row.append(a)}el.append(row)});el.scrollTop=0}
 function value(i,lv){return i===0?1+lv:i===1?1+1.5*lv:1+.5*lv}function price(lv){return 5+3*lv}
 const shotCost=(level=s.bet)=>bets[level]/25;
-function checkFunds(){
-  if(s.cash<shotCost(0)){s.phase='over';log('END','発射資金が尽きました。')}
-  else while(shotCost()>s.cash)s.bet--;
+const colorNames={white:'白',blue:'青',green:'緑',red:'赤',gold:'金'};
+const bulbColors={white:'#e2e5eb',blue:'#73b8ff',green:'#76e3a2',red:'#ff7384',gold:'#ffd366'};
+function lamp(spin){
+  const color=spin?.color??'white';
+  return spin?'<span class="lamp lit" style="--bulb:'+bulbColors[color]+'" aria-label="'+colorNames[color]+'保留">'+colorNames[color]+'</span>':'<span class="lamp" aria-label="空き"></span>';
 }
-let inFlight=false;
 function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
 $('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=mx(s.base*(s.rush?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
-$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=busy;$('handle').disabled=busy||s.phase!=='play';$('action').textContent=busy?(inFlight?'発射中…':'変動中…'):s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':s.rush?'右打ちする':'発射する';
-$('gateName').textContent=s.rush?'右打ち・電チュー':'左打ち・ヘソ';
+$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=s.phase!=='play'&&busy;$('handle').disabled=s.phase!=='play';
+$('action').textContent=s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':'長押しで連射';
+$('gateName').textContent=aimRight()?'右打ち・電チュー':'左打ち・ヘソ';
+$('aim').value=s.aim;
+$('currentLamp').innerHTML=lamp(s.pending);
+$('lamps').innerHTML=Array.from({length:maxStock},(_,i)=>lamp(s.stock[i])).join('');
 $('shotCount').textContent='発射 '+s.shots+' 球　／　入賞 '+s.spin+' 回';
 $('ballCost').textContent='1球 '+shotCost()+' 円';
-if(!inFlight)drawField(s.rush>0);
+if(!flights.length)fieldFrame();
 $('items').innerHTML=suits.map((item,i)=>{let lv=s.gear[i],cost=price(lv),max=lv>=3;return '<div class="item"><div class="sprite" style="--c:'+item.color+'"><canvas width="16" height="16" id="spr'+i+'"></canvas></div><div class="iteminfo"><div class="itemname">'+item.name+(lv?'<span class="lvl">Lv.'+lv+'</span>':'')+'</div><p class="effect">'+item.effect+' <b style="color:'+item.color+'">'+mx(value(i,Math.max(1,lv)))+'</b></p><button class="buy" data-buy="'+i+'" '+(busy||max||s.tickets<cost||s.phase!=='play'?'disabled':'')+'>'+icon('ticket')+(max?'最大レベル':cost+'枚で'+(lv?'強化 → '+mx(value(i,lv+1)):'購入'))+'</button></div></div>'}).join('');suits.forEach((_,i)=>sprite($('spr'+i),i));$('audio').innerHTML=icon(sound?'sound':'mute')+'<span>'+(sound?'ON':'OFF')+'</span>';$('audio').setAttribute('aria-pressed',sound);logs()}
 function tone(freq,length=.1,kind='sine',delay=0,end=freq){if(!sound)return;try{context??=new AudioContext();context.resume().catch(()=>{});const osc=context.createOscillator(),vol=context.createGain(),t=context.currentTime+delay;osc.type=kind;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+length);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.052,t+.014);vol.gain.exponentialRampToValueAtTime(.0001,t+length);osc.connect(vol);vol.connect(context.destination);osc.start(t);osc.stop(t+length+.015)}catch{}}
 const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,15 +157,10 @@ function pocket(rush){
 }
 
 // Fixed time steps keep collisions and the pocket test independent of screen refresh rate.
-function ballPath(rush){
-  const gate=pocket(rush), startX=gate.x+(Math.random()-.5)*(rush?64:115);
-  const direction=rush?-1:1, startSide=rush?fieldWidth-9:9;
-  const frames=[];
-  for(let i=0;i<16;i++){
-    const t=i/15;
-    frames.push({x:startSide+(startX-startSide)*t,y:143*(1-t)**3+11*t});
-  }
-  let x=startX,y=11,vx=(Math.random()-.5)*90+direction*14,vy=18;
+function ballPath(rush,random=Math.random){
+  const gate=pocket(rush), startX=gate.x+(random()-.5)*(rush?64:115);
+  const frames=guide(rush,platePoint(startX,11));
+  let x=startX,y=11,vx=(random()-.5)*90+(rush?-14:14),vy=18;
   const dt=1/180, pins=[...pegs,
     {x:gate.x-gate.width/2,y:132},{x:gate.x+gate.width/2,y:132}];
   for(let step=0;step<1800;step++){
@@ -171,69 +187,88 @@ function ballPath(rush){
       x=Math.max(ballRadius,Math.min(fieldWidth-ballRadius,x));
       vx*=-.55;
     }
-    if(step%3===0)frames.push({x,y});
+    if(step%3===0)frames.push(platePoint(x,y));
     if(y>=135&&y<140&&Math.abs(x-gate.x)<gate.width/2-ballRadius){
-      frames.push({x,y:141});
+      frames.push(platePoint(x,141));
       return {frames,entered:true};
     }
     if(y>fieldHeight+ballRadius)break;
   }
   return {frames,entered:false};
 }
-function drawField(rush,ball=null){
-  const g=board,gate=pocket(rush);
-  g.clearRect(0,0,fieldWidth,fieldHeight);
-  const bg=g.createLinearGradient(0,0,0,fieldHeight);
-  bg.addColorStop(0,'#10161e');bg.addColorStop(.75,'#202032');bg.addColorStop(1,'#131621');
-  g.fillStyle=bg;g.fillRect(0,0,fieldWidth,fieldHeight);
-  g.strokeStyle='#343241';g.lineWidth=1;
-  for(let y=14;y<135;y+=19){g.beginPath();g.moveTo(20,y);g.lineTo(540,y);g.stroke()}
-  g.save();
-  if(rush){g.translate(fieldWidth,0);g.scale(-1,1)}
-  g.beginPath();g.moveTo(8,144);g.bezierCurveTo(16,40,85,6,170,6);g.lineTo(220,6);
-  g.lineWidth=4;g.strokeStyle='#454456';g.stroke();g.lineWidth=1;g.strokeStyle='#b8a8cc';g.stroke();g.restore();
-  g.fillStyle='#746b86';g.font='bold 10px monospace';g.textAlign='center';
-  g.fillText('OUT',70,147);g.fillText('OUT',486,147);
-  for(const pin of pegs){
-    g.fillStyle='#0a0d13';g.beginPath();g.arc(pin.x+1,pin.y+2,3,0,2*Math.PI);g.fill();
-    g.strokeStyle='#6b5a43';g.lineWidth=2;g.beginPath();g.moveTo(pin.x+2,pin.y+3);g.lineTo(pin.x,pin.y);g.stroke();
-    g.fillStyle='#d3bda1';g.beginPath();g.arc(pin.x,pin.y,pinRadius,0,2*Math.PI);g.fill();
-    g.fillStyle='#eee4ea';g.fillRect(pin.x-1,pin.y-1.6,1.5,1.5);
-  }
-  const left=gate.x-gate.width/2,right=gate.x+gate.width/2;
-  const glow=g.createRadialGradient(gate.x,137,1,gate.x,140,36);
-  glow.addColorStop(0,rush?'#bf81e78c':'#62ffc782');glow.addColorStop(1,'transparent');
-  g.fillStyle=glow;g.fillRect(gate.x-36,104,72,50);
-  for(const x of [left,right]){
-    g.fillStyle='#efd69d';g.beginPath();g.arc(x,132,pinRadius,0,2*Math.PI);g.fill();
-  }
-  g.fillStyle='#0a141a';g.fillRect(left,134,gate.width,20);
-  g.strokeStyle=rush?'#d7adff':'#70f4c8';g.lineWidth=3;g.beginPath();
-  g.moveTo(left,131);g.lineTo(left,143);g.lineTo(right,143);g.lineTo(right,131);g.stroke();
-  g.fillStyle=rush?'#d7adff':'#70f4c8';g.font='bold 9px sans-serif';g.fillText(gate.label,gate.x,141);
-  if(ball){
-    g.shadowBlur=7;g.shadowColor='#afebff';g.fillStyle='#9aaab9';g.beginPath();g.arc(ball.x,ball.y,ballRadius,0,2*Math.PI);g.fill();g.shadowBlur=0;
-    g.fillStyle='#fff';g.beginPath();g.arc(ball.x-1,ball.y-1.2,1.65,0,2*Math.PI);g.fill();
+// Coordinates cover the entire glass, including the launch rail above the display.
+const throat={x:280,y:126}, feedStart={x:149,y:421};
+const leftExit={x:105,y:287}, rightExit={x:463,y:287};
+const platePoint=(x,y)=>({x:69+.75*x,y:370+.49*y});
+function curve(frames,start,a,b,end,steps){
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,u=1-t;
+    frames.push({x:u**3*start.x+3*u*u*t*a.x+3*u*t*t*b.x+t**3*end.x,
+                 y:u**3*start.y+3*u*u*t*a.y+3*u*t*t*b.y+t**3*end.y});
   }
 }
-async function animateBall(path,rush){
-  if(reduced()){
-    drawField(rush,path.frames[path.frames.length-1]);await rest(180);return;
-  }
-  const start=performance.now();
-  await new Promise(resolve=>{
-    function frame(now){
-      const index=Math.min(path.frames.length-1,Math.floor((now-start)*.098));
-      drawField(rush,path.frames[Math.max(0,index)]);
-      if(index>=path.frames.length-1)resolve();else requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  });
+function guide(right,end){
+  const frames=[feedStart],exit=right?rightExit:leftExit;
+  curve(frames,feedStart,{x:9,y:315},{x:82,y:116},throat,33);
+  curve(frames,throat,{x:right?394:168,y:121},{x:exit.x,y:209},exit,21);
+  curve(frames,exit,{x:exit.x,y:336},{x:end.x-9,y:349},end,15);
+  return frames;
 }
-
+function aimRight(){return s.aim==='auto'?s.rush>0:s.aim==='right'}
+function drawRails(board,selected){
+  board.clearRect(0,0,560,700);
+  for(const right of [false,true]){
+    const points=guide(right,platePoint(pocket(right).x,11));
+    board.beginPath();points.forEach((p,i)=>i?board.lineTo(p.x,p.y):board.moveTo(p.x,p.y));
+    board.lineWidth=4;board.strokeStyle='#191524';board.stroke();
+    board.lineWidth=1.5;board.strokeStyle=right===selected?(right?'#ac88c7':'#86a9aa'):'#4c4558';board.stroke();
+  }
+  board.fillStyle='#dcd4ad';board.beginPath();board.moveTo(280,131);board.lineTo(274,138);board.lineTo(286,138);board.fill();
+  board.textAlign='center';board.font='bold 9px sans-serif';board.fillStyle='#b8d7cd';board.fillText('◀ 左',249,139);
+  board.fillStyle='#d4bded';board.fillText('右 ▶',310,139);
+  for(const peg of pegs){
+    const p=platePoint(peg.x,peg.y);
+    board.fillStyle='#715f54';board.fillRect(p.x,p.y,2,1.7);
+    board.fillStyle='#ddc8b1';board.fillRect(p.x-.6,p.y-.6,1.6,1.4);
+  }
+  for(const right of [false,true]){
+    const gate=pocket(right),p=platePoint(gate.x,135),half=.375*gate.width;
+    board.strokeStyle=right?(s.rush?'#dcacff':'#696073'):'#78f0ca';
+    board.lineWidth=2;board.beginPath();board.moveTo(p.x-half,p.y-4);
+    board.lineTo(p.x-half,p.y+3);board.lineTo(p.x+half,p.y+3);board.lineTo(p.x+half,p.y-4);board.stroke();
+    board.fillStyle=board.strokeStyle;board.fillText(gate.label,p.x,p.y+13);
+  }
+}
+const railImage=document.createElement('canvas');
+railImage.width=field.width;railImage.height=field.height;
+let railMode='';
+function fieldFrame(){
+  const selected=aimRight();
+  const mode=String(selected)+String(s.rush>0);
+  if(railMode!==mode){
+    drawRails(railImage.getContext('2d'),selected);
+    railMode=mode;
+  }
+  board.clearRect(0,0,field.width,field.height);
+  board.drawImage(railImage,0,0);
+  for(const flight of flights){
+    const pos=flight.position;
+    board.beginPath();board.fillStyle='#9babbf';board.arc(pos.x,pos.y,3.7,0,2*Math.PI);board.fill();
+    board.beginPath();board.fillStyle='#f1fbff';board.arc(pos.x-1,pos.y-1.3,1.8,0,2*Math.PI);board.fill();
+  }
+}
 const NORMAL_ODDS=24, RUSH_ODDS=3, BASE_AWARD=24;
-function drawSpin(){
-  const wasRush=s.rush>0,win=Math.random()<1/(wasRush?RUSH_ODDS:NORMAL_ODDS);
+function holdColor(win){
+  const roll=Math.random();
+  const [gold,red,green,blue]=win?[.18,.55,.78,.9]:[.001,.012,.085,.3];
+  if(roll<gold)return 'gold';
+  if(roll<red)return 'red';
+  if(roll<green)return 'green';
+  if(roll<blue)return 'blue';
+  return 'white';
+}
+function drawSpin(wasRush=s.rush>0,bet=bets[s.bet]){
+  const win=Math.random()<1/(wasRush?RUSH_ODDS:NORMAL_ODDS);
   const ant=Math.random()<(win?.66:.045),vib=Math.random()<(win?.49:.016);
   const reach=win||ant||vib||Math.random()<.095;
   const left=randomDigit();
@@ -243,14 +278,12 @@ function drawSpin(){
   const specialChance=win ? .86 : (ant||vib ? .48 : .18);
   const special=reach && Math.random()<specialChance;
   return {win,ant,vib,reach,special,enter:win&&!wasRush&&Math.random()<.49,
-    wasRush,b:bets[s.bet],award:BASE_AWARD,result:[left,middle,right]};
+    color:holdColor(win),wasRush,b:bet,award:BASE_AWARD,result:[left,middle,right]};
 }
 function settle(p){if(p.ant)log('SIGNAL','入賞時に先バレ発生。');if(p.vib)log('PULSE','変動開始時に振動予告。');let rate=s.base*(p.wasRush?2:1);const parts=[];if(p.win&&p.ant&&s.gear[0]){const f=value(0,s.gear[0]);rate*=f;parts.push('予兆アンテナ '+mx(f))}if(p.win&&p.vib&&s.gear[1]){const f=value(1,s.gear[1]);rate*=f;parts.push('振動コイル '+mx(f))}const gain=p.win?Math.round(p.b*(p.award??4)*rate):0;
 s.cash+=gain;s.digits=p.result;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
-if(p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モードへ。');if(p.enter){s.rush=3;if(s.gear[2])s.base*=value(2,s.gear[2]);log('RUSH','RUSH突入！ 3回転の配当が2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''))}
-if(s.cash>=s.goal){
-if(s.round>s.bestClear){s.bestClear=s.round;log('UNLOCK','次の挑戦の初期チケットが'+(5+s.bestClear)+'枚に増えました。')}
-s.tickets+=5;s.phase=s.round===5?'clear':'next';log('CLEAR','目標達成！ チケット＋5枚。')}else if(s.turns===0){s.phase='over';log('END','今回の遊技は終了。')}else checkFunds();
+if(!p.reserved&&p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モードへ。');if(p.enter){s.rush+=3;if(s.gear[2])s.base*=value(2,s.gear[2]);log('RUSH','RUSH突入！ 3回転の配当が2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''))}
+if(s.cash>=s.goal){s.goalReached=true;stopFeed()}
 s.pending=null;persist();return {gain,rate,parts}}
 function showDialog(title,body,ok='閉じる'){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=body;$('dialogok').textContent=ok;if(!$('dialog').open)$('dialog').showModal()}
 const rewards = {
@@ -287,6 +320,7 @@ $('dialogbody').addEventListener('click',event=>{
   s.round++;
   s.goal=Math.ceil((s.cash*1.58+500)/100)*100;
   s.offers=[];
+  s.goalReached=false;
   s.phase='play';
   s.last='READY TO PLAY';
   hot=false;
@@ -298,7 +332,7 @@ $('dialogbody').addEventListener('click',event=>{
   render();
 });
 function shoot(){
-  if(busy||$('dialog').open)return;
+  if($('dialog').open||(busy&&s.phase!=='play'))return;
   if(s.phase==='next'){offerRewards();return}
   if(s.phase!=='play'){
     s=fresh(s.bestClear);
@@ -310,49 +344,123 @@ function shoot(){
     render();
     return;
   }
-  launch();
+  autoFeed=$('burst').checked;
+  fire(performance.now());wake();scheduleFeed();
 }
-function recordEntry(p){
-  s.spin++;
-  s.turns--;
-  s.pending=p;
+const cadence=600, maxStock=4;
+const flights=[];
+let held=null, autoFeed=false, feedTimer=0, nextShot=0, animation=0, holdStarted=0, alertTimer;
+function stopFeed(){
+  held=null;autoFeed=false;
+  clearTimeout(feedTimer);feedTimer=0;
+  $('cabinet').classList.remove('firing');
 }
-function finishMiss(){
-  s.last='アウト　・　入賞なし';
-  log('OUT','アウトに落下。回転数はそのまま。');
-  checkFunds();
-  s.pending=null;
-  persist();
+function canFire(){
+  return s.phase==='play'&&!s.goalReached&&s.turns>0&&s.cash>=shotCost()&&!$('dialog').open&&!document.hidden;
 }
-async function launch(){
+function makeFlight(ball){
+  let seed=ball.seed;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const path=ballPath(ball.right,random);
+  return {ball,path,start:performance.now(),position:path.frames[0]};
+}
+function fire(now){
+  if(!canFire()||now<nextShot)return;
+  nextShot=now+cadence;
+  const ball={id:++s.shots,right:aimRight(),bet:bets[s.bet],seed:Math.floor(Math.random()*4294967296)};
+  s.cash-=shotCost();
+  s.air.push(ball);
+  flights.push(makeFlight(ball));
   busy=true;
-  do{
-    const rush=s.rush>0, path=ballPath(rush);
-    const spin=path.entered?drawSpin():null;
-    s.shots++;
-    s.cash-=shotCost();
-    s.pending={type:'ball',spin};
-    persist();
-    inFlight=true;
-    render();
-    message(rush?'右打ち　◆　発射':'発射');
-    tone(245,.08,'triangle',0,420);
-    await animateBall(path,rush);
-    inFlight=false;
-    if(spin){
-      recordEntry(spin);
-      persist();
-      render();
-      await startSpin(spin);
-      return;
+  persist();render();tone(240,.07,'triangle',0,390);
+}
+function entrySignal(){
+  $('cabinet').classList.add('signal-on');
+  clearTimeout(alertTimer);
+  alertTimer=setTimeout(()=>$('cabinet').classList.remove('signal-on'),620);
+  tone(490,.18,'sine',0,810);tone(980,.3,'sine',.13,710);
+}
+function land(flight){
+  const ball=flight.ball;
+  s.air=s.air.filter(item=>item.id!==ball.id);
+  if(!flight.path.entered||(ball.right&&s.rush===0)){
+    log('OUT','アウトに落下。');
+    if(!spinning&&!s.stock.length){s.last='アウト　・　入賞なし';message(s.last)}
+  }else if(s.turns&&s.stock.length<maxStock){
+    autoFeed=false;
+    const spin=drawSpin(ball.right,ball.bet);
+    if(spin.wasRush)s.rush--;
+    spin.reserved=true;
+    s.stock.push(spin);
+    s.turns--;s.spin++;
+    log('IN',(ball.right?'電チュー':'ヘソ')+'入賞・'+colorNames[spin.color]+'保留');
+    if(spin.ant)entrySignal();
+  }else{
+    autoFeed=false;
+    log('IN',s.turns?'保留満杯・追加抽選なし。':'ラウンドの抽選受付終了。');
+  }
+  persist();pump();
+}
+function finishRound(){
+  if(s.phase!=='play'||s.pending||s.air.length||s.stock.length)return;
+  if(s.goalReached||s.cash>=s.goal){
+    if(s.round>s.bestClear){s.bestClear=s.round;log('UNLOCK','次の挑戦の初期チケット＋1枚。')}
+    s.tickets+=5;s.phase=s.round===5?'clear':'next';
+    log('CLEAR','目標達成！ チケット＋5枚。');
+  }else if(!s.turns||s.cash<shotCost(0)){s.phase='over';log('END','今回の遊技は終了。')}
+  if(s.phase!=='play'){stopFeed();message(s.phase==='over'?'遊技終了　◆　目標未達':s.phase==='clear'?'全ラウンド達成！':'ROUND CLEAR　◆　目標達成')}
+}
+let spinning=false;
+function pump(){
+  if(!spinning&&s.stock.length){
+    const p=s.stock.shift();
+    s.pending=p;spinning=true;busy=true;
+    persist();render();
+    startSpin(p).then(()=>{spinning=false;pump()});
+    return;
+  }
+  if(!spinning)finishRound();
+  if(s.cash>=shotCost(0))while(shotCost()>s.cash)s.bet--;
+  busy=spinning||flights.length>0||s.stock.length>0;
+  persist();render();
+  scheduleFeed();
+}
+function tick(now){
+  animation=0;
+
+  for(const flight of [...flights]){
+    const index=Math.max(0,Math.floor((now-flight.start)*.105));
+    const frames=flight.path.frames;
+    flight.position=reduced()?frames[frames.length-1]:frames[Math.min(index,frames.length-1)];
+    if(index>=frames.length-1){
+      flights.splice(flights.indexOf(flight),1);
+      land(flight);
     }
-    finishMiss();
-    message(s.phase==='over'?'遊技終了　◆　資金不足':s.last);
-    render();
-    if($('burst').checked&&s.phase==='play')await rest(220);
-  }while($('burst').checked&&s.phase==='play'&&!$('dialog').open&&!document.hidden);
-  busy=false;
-  render();
+  }
+  fieldFrame();
+  if(flights.length)wake();
+}
+function scheduleFeed(){
+  if(feedTimer||(!held&&!autoFeed)||!canFire())return;
+  const now=performance.now();
+  if(now>=nextShot){fire(now);wake()}
+  feedTimer=setTimeout(()=>{
+    feedTimer=0;
+    scheduleFeed();
+  },Math.max(1,Math.ceil(nextShot-performance.now())));
+}
+function wake(){if(!animation)animation=requestAnimationFrame(tick)}
+function beginHold(source){
+  if(held||s.phase!=='play'||$('dialog').open||document.hidden)return;
+  held=source;holdStarted=performance.now();
+  $('cabinet').classList.add('firing');
+  scheduleFeed();
+}
+function release(source){
+  if(held!==source)return;
+  if(performance.now()-holdStarted>=cadence)autoFeed=false;
+  held=null;
+  $('cabinet').classList.remove('firing');
 }
 // A press only reveals the already-drawn result sooner. The timeout also works hands-free.
 async function specialReach(){
@@ -404,17 +512,60 @@ async function specialReach(){
   tone(176,.18,'triangle',0,70);
   paint();
 }
-async function startSpin(p){hot=false;message(p.ant?'先バレ　◆　信号受信':p.wasRush?'電チュー入賞':'ヘソ入賞');if(p.ant){$('cabinet').classList.add('signal-on');tone(490,.18,'sine',0,810);tone(980,.3,'sine',.13,710);$('screen').classList.add('signal','reach')}await rest(p.ant?650:220);
-$('cabinet').classList.remove('signal-on');message(p.vib?'振動予告　◆　共振':'変動開始',p.vib?'shake reach':'');if(p.vib)tone(91,.52,'triangle',0,46);const cycles=p.reach?12:7;for(let i=0;i<cycles;i++){digits=[i>=4?p.result[0]:randomDigit(),randomDigit(),i>=6?p.result[2]:randomDigit()];if(i===6&&p.reach){message('REACH　◆　リーチ','reach');tone(392,.13,'triangle');tone(588,.23,'triangle',.16)}if(!reduced()||i===4||i===6)paint();await rest(i>7?135:83)}
+async function startSpin(p){hot=false;
+message(p.ant?'先バレ　◆　信号受信':p.wasRush?'電チュー変動':'ヘソ変動');
+await rest(p.ant?650:260);
+message(p.vib?'振動予告　◆　共振':'変動開始',p.vib?'shake reach':'');if(p.vib)tone(91,.52,'triangle',0,46);const cycles=p.reach?12:7;for(let i=0;i<cycles;i++){digits=[i>=4?p.result[0]:randomDigit(),randomDigit(),i>=6?p.result[2]:randomDigit()];if(i===6&&p.reach){message('REACH　◆　リーチ','reach');tone(392,.13,'triangle');tone(588,.23,'triangle',.16)}if(!reduced()||i===4||i===6)paint();await rest(p.reach?(i>7?135:115):260)}
 if(p.special)await specialReach();
 if(p.reach){message('中央図柄、停止…','held');await rest(380)}digits=[...p.result];hot=p.win;paint();let result=settle(p);if(p.win){message('図柄揃い　◆　大当り！','hit win');[392,494,659,784,988].forEach((f,i)=>tone(f,.28,'triangle',i*.08));spark();await rest(430);banner('大 当 り','◆　CITY JACKPOT　◆',fmt(p.b*(p.award??4))+' 円　×　'+Number(result.rate.toFixed(2)));await rest(820);for(const part of result.parts){banner(part,'EQUIPMENT BONUS');message('装備発動','hit');tone(660,.18,'sine',0,990);await rest(520)}banner('＋'+fmt(result.gain)+' 円','TOTAL PAYOUT','チケット ＋2枚');message(s.last,'hit');$('mult').textContent=mx(result.rate);await rest(660);if(p.enter){banner('RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち 3回転　・　配当 ×2','rushfx');message('RUSH 突入　◆　右打ちへ','hit win');tone(330,.38,'sawtooth',0,740);await rest(750)}}else message(s.last);
-$('fx').className='fx';busy=false;render();if(s.phase==='next'||s.phase==='clear')message(s.phase==='clear'?'全ラウンド達成！':'ROUND CLEAR　◆　目標達成','hit');if(s.phase==='over')message('遊技終了　◆　目標未達');}
+$('fx').className='fx';render();if(s.phase==='next'||s.phase==='clear')message(s.phase==='clear'?'全ラウンド達成！':'ROUND CLEAR　◆　目標達成','hit');if(s.phase==='over')message('遊技終了　◆　目標未達');}
 $('items').addEventListener('click',e=>{let b=e.target.closest('[data-buy]');if(!b||b.disabled||busy)return;let i=Number(b.dataset.buy),lv=s.gear[i],cost=price(lv);if(lv>=3||s.tickets<cost||s.phase!=='play')return;s.tickets-=cost;s.gear[i]++;log('SHOP',suits[i].name+'を'+(lv?'強化':'装備')+'。Lv.'+s.gear[i]+' / チケット−'+cost+'枚');tone(660,.12,'sine');tone(880,.16,'sine',.1);persist();render()});
-$('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};$('shoot').onclick=shoot;$('handle').onclick=shoot;
-$('audio').onclick=()=>{sound=!sound;try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>1球の費用はBETの1/25。玉が釘に当たり、通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。通常時の大当りは入賞1回につき1/24、RUSH中は1/3。入賞時の先バレ、変動時の振動予告はチャンス。左右が揃うとリーチ、中央も揃えば大当りです。一部のリーチはSPに発展し、夜行門の役物が落下。筐体左下のPUSHで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('dialog').open&&(!e.target.closest('button')||e.target===$('shoot'))){e.preventDefault();shoot()}});
+$('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
+$('audio').onclick=()=>{sound=!sound;try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・ハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。玉が釘に当たり、通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。通常時の赤保留は約59%、金保留は約89%が大当りです。満杯時の追加入賞は抽選されません。通常時の大当りは入賞1回につき1/24、RUSH中は1/3。入賞時の先バレ、変動時の振動予告はチャンス。左右が揃うとリーチ、中央も揃えば大当りです。一部のリーチはSPに発展し、夜行門の役物が落下。筐体左下のPUSHで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
+for(const button of fireButtons){
+  let firedOnPress=false;
+  button.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    firedOnPress=s.phase==='play';
+    if(!firedOnPress)return;
+    event.preventDefault();
+    button.focus({preventScroll:true});
+    button.setPointerCapture(event.pointerId);
+    beginHold(event.pointerId);
+    if($('burst').checked)autoFeed=true;
+  });
+  button.addEventListener('pointerup',e=>release(e.pointerId));
+  button.addEventListener('lostpointercapture',e=>release(e.pointerId));
+  button.addEventListener('pointercancel',()=>stopFeed());
+  button.addEventListener('click',event=>{
+    if(event.detail===0||!firedOnPress)shoot();
+    firedOnPress=false;
+  });
+}
+document.querySelector('.machine').addEventListener('selectstart',e=>e.preventDefault());
+for(const button of fireButtons)button.addEventListener('contextmenu',e=>e.preventDefault());
+$('aim').onchange=()=>{s.aim=$('aim').value;persist();render()};
+$('burst').onchange=()=>{if(!$('burst').checked)autoFeed=false};
+window.addEventListener('blur',stopFeed);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFeed()});
+document.addEventListener('keydown',event=>{
+  if(event.code!=='Space'||$('dialog').open)return;
+  if(event.target.closest('button,input,select,a')&&!fireButtons.includes(event.target))return;
+  event.preventDefault();
+  if(event.repeat)return;
+  if(s.phase==='play'){beginHold('space');autoFeed=$('burst').checked}else shoot();
+});
+window.addEventListener('keyup',event=>{if(event.code==='Space')release('space')});
+$('help').addEventListener('click',stopFeed);
 if(s.pending?.type==='ball'){
   const spin=s.pending.spin;
-  if(spin){recordEntry(spin);settle(spin)}else finishMiss();
+  s.pending=null;
+  if(spin){s.spin++;s.turns--;settle(spin)}
 }else if(s.pending)settle(s.pending);
-digits=s.digits;message(s.phase==='next'?'ROUND CLEAR　◆　目標達成':s.phase==='clear'?'全ラウンド達成！':s.phase==='over'?'遊技終了　◆　目標未達':s.last);paint();render();
+digits=s.digits;
+message(s.phase==='next'?'ROUND CLEAR　◆　目標達成':s.phase==='clear'?'全ラウンド達成！':s.phase==='over'?'遊技終了　◆　目標未達':s.last);
+paint();
+for(const ball of s.air)flights.push(makeFlight(ball));
+pump();
+if(flights.length)wake();
 </script></html>
