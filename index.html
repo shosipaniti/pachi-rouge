@@ -10,6 +10,7 @@
 .fx.show{display:block}.fx.rushfx{background:linear-gradient(100deg,transparent,#201440e8 18%,#46305af0 52%,#19162ee8 82%,transparent);border-color:#bf9cff;color:#e7d3ff}.fx small{display:block;font:700 10px var(--mono);letter-spacing:3px;margin-bottom:3px}.fx b{font:900 italic clamp(25px,3vw,47px) system-ui;letter-spacing:2px}.fx em{display:block;font:700 11px var(--mono);margin-top:4px;letter-spacing:1px;color:#fff7e8}
 @keyframes arrival{from{opacity:0;transform:translate(6%,-50%) skewX(-12deg)}to{opacity:1;transform:translate(0,-50%)}}@keyframes surge{0%{opacity:.3}30%{opacity:1}100%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.signal:before{opacity:.4}}
+.reward{display:grid;text-align:left;gap:4px;background:#252532;border:1px solid #494658;border-radius:5px;margin:8px 0;color:#e7e3f0}.reward:hover{border-color:var(--mint)}.reward span{font-size:12px;color:var(--dim)}
 </style>
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
@@ -50,8 +51,8 @@ let digits=[7,7,7],hot=false,particles=0;
 function paint(){c.drawImage(bg,0,0);for(let i=0;i<3;i++)digit(digits[i],153+i*96,61,hot);if(particles){for(let i=0;i<45;i++){let a=i*2.4,t=particles*(1+i%4);c.fillStyle=['#ffdb91','#bb9cff','#9cffe8'][i%3];c.fillRect(280+Math.cos(a)*t*3,101+Math.sin(a)*t*.94,3,2)}}}
 paint();
 const suits=[{name:'予兆アンテナ',color:'#ff95b3',effect:'先バレ時の大当り配当',factor:2},{name:'振動コイル',color:'#81e5cf',effect:'振動予告時の大当り配当',factor:2.5},{name:'加速コア',color:'#ffc673',effect:'RUSH突入ごとに基礎倍率',factor:1.5}];
-const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=()=>({cash:1000,tickets:5,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット5枚で最初の装備を選べます。'}],digits:[7,7,7],last:'READY TO PLAY',phase:'play',pending:null});
-let s=fresh(),sound=true,busy=false,context;try{let saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.gear)&&Array.isArray(saved.logs))s=saved;sound=localStorage.getItem('pb-sound')!=='off'}catch{}
+const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],digits:[7,7,7],last:'READY TO PLAY',phase:'play',pending:null});
+let s=fresh(),sound=true,busy=false,context;try{let saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.gear)&&Array.isArray(saved.logs))s={...fresh(),...saved};sound=localStorage.getItem('pb-sound')!=='off'}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(s));$('saveStatus').textContent='自動セーブ済み'}catch{$('saveStatus').textContent='今回のプレイのみ保存'}}
 function log(tag,msg){s.logs.unshift({turn:s.spin,tag,msg});s.logs.length=Math.min(s.logs.length,50)}
 function logs(){const el=$('logs');el.replaceChildren();s.logs.forEach(l=>{let row=document.createElement('div');row.className='line';for(const [cl,txt] of [['stamp','#'+String(l.turn).padStart(3,'0')],['tag',l.tag],['',l.msg]]){let a=document.createElement('span');a.className=cl;a.textContent=txt;row.append(a)}el.append(row)});el.scrollTop=0}
@@ -59,7 +60,7 @@ function value(i,lv){return i===0?1+lv:i===1?1+1.5*lv:1+.5*lv}function price(lv)
 function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
 $('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=mx(s.base*(s.rush?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
-$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=busy;$('action').textContent=busy?'変動中…':s.phase==='next'?'次のラウンドへ':s.phase!=='play'?'もう一度遊ぶ':s.rush?'右打ちする':'発射する';
+$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=busy;$('action').textContent=busy?'変動中…':s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':s.rush?'右打ちする':'発射する';
 $('items').innerHTML=suits.map((item,i)=>{let lv=s.gear[i],cost=price(lv),max=lv>=3;return '<div class="item"><div class="sprite" style="--c:'+item.color+'"><canvas width="16" height="16" id="spr'+i+'"></canvas></div><div class="iteminfo"><div class="itemname">'+item.name+(lv?'<span class="lvl">Lv.'+lv+'</span>':'')+'</div><p class="effect">'+item.effect+' <b style="color:'+item.color+'">'+mx(value(i,Math.max(1,lv)))+'</b></p><button class="buy" data-buy="'+i+'" '+(busy||max||s.tickets<cost||s.phase!=='play'?'disabled':'')+'>'+icon('ticket')+(max?'最大レベル':cost+'枚で'+(lv?'強化 → '+mx(value(i,lv+1)):'購入'))+'</button></div></div>'}).join('');suits.forEach((_,i)=>sprite($('spr'+i),i));$('audio').innerHTML=icon(sound?'sound':'mute')+'<span>'+(sound?'ON':'OFF')+'</span>';$('audio').setAttribute('aria-pressed',sound);logs()}
 function tone(freq,length=.1,kind='sine',delay=0,end=freq){if(!sound)return;try{context??=new AudioContext();context.resume().catch(()=>{});const osc=context.createOscillator(),vol=context.createGain(),t=context.currentTime+delay;osc.type=kind;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+length);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.052,t+.014);vol.gain.exponentialRampToValueAtTime(.0001,t+length);osc.connect(vol);vol.connect(context.destination);osc.start(t);osc.stop(t+length+.015)}catch{}}
 const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -70,16 +71,76 @@ function drawSpin(){const wasRush=s.rush>0,win=Math.random()<(wasRush?.62:.32),a
 function settle(p){if(p.ant)log('SIGNAL','入賞時に先バレ発生。');if(p.vib)log('PULSE','変動開始時に振動予告。');let rate=s.base*(p.wasRush?2:1);const parts=[];if(p.win&&p.ant&&s.gear[0]){const f=value(0,s.gear[0]);rate*=f;parts.push('予兆アンテナ '+mx(f))}if(p.win&&p.vib&&s.gear[1]){const f=value(1,s.gear[1]);rate*=f;parts.push('振動コイル '+mx(f))}const gain=p.win?Math.round(p.b*4*rate):0;
 s.cash+=gain;s.digits=p.result;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
 if(p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モードへ。');if(p.enter){s.rush=3;if(s.gear[2])s.base*=value(2,s.gear[2]);log('RUSH','RUSH突入！ 3回転の配当が2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''))}
-if(s.cash>=s.goal){s.tickets+=5;s.phase=s.round===5?'clear':'next';log('CLEAR','目標達成！ チケット＋5枚。')}else if(s.turns===0||s.cash<bets[0]){s.phase='over';log('END','今回の遊技は終了。')}else while(bets[s.bet]>s.cash)s.bet--;
+if(s.cash>=s.goal){
+if(s.round>s.bestClear){s.bestClear=s.round;log('UNLOCK','次の挑戦の初期チケットが'+(5+s.bestClear)+'枚に増えました。')}
+s.tickets+=5;s.phase=s.round===5?'clear':'next';log('CLEAR','目標達成！ チケット＋5枚。')}else if(s.turns===0||s.cash<bets[0]){s.phase='over';log('END','今回の遊技は終了。')}else while(bets[s.bet]>s.cash)s.bet--;
 s.pending=null;persist();return {gain,rate,parts}}
 function showDialog(title,body,ok='閉じる'){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=body;$('dialogok').textContent=ok;if(!$('dialog').open)$('dialog').showModal()}
-function shoot(){if(busy||$('dialog').open)return;if(s.phase==='next'){s.round++;s.goal=Math.ceil((s.cash*1.58+500)/100)*100;s.turns=20;s.phase='play';s.last='READY TO PLAY';hot=false;log('ROUND','新しい目標は '+fmt(s.goal)+'円。');message(s.last);paint();persist();render();return}if(s.phase!=='play'){s=fresh();digits=s.digits;hot=false;message(s.last);paint();persist();render();return}startSpin()}
+const rewards = {
+  tickets: {name:'仕入れ券', text:'チケットを4枚獲得。装備の購入・強化に使える。'},
+  time: {name:'延長電源', text:'次のラウンドの回転数が20回から24回に増える。'},
+  boost: {name:'増幅回路', text:'今回の挑戦が終わるまで基礎倍率を1.2倍にする。'},
+  upgrade: {name:'整備キット', text:'レベルが最も低い装備を1つ、無料で1段階強化する。'}
+};
+function offerRewards(){
+  if(!s.offers.length){
+    const pool=Object.keys(rewards).filter(id=>id!=='upgrade'||s.gear.some(level=>level<3));
+    while(s.offers.length<3){
+      const index=Math.floor(Math.random()*pool.length);
+      s.offers.push(pool.splice(index,1)[0]);
+    }
+    persist();
+  }
+  showDialog('突破報酬を1つ選ぶ','<p>ラウンド'+s.round+'突破。次の目標に向けて、装備と相性のよい報酬を選んでください。</p>'+
+    s.offers.map(id=>'<button class="reward" data-reward="'+id+'"><b>'+rewards[id].name+'</b><span>'+rewards[id].text+'</span></button>').join(''),'あとで選ぶ');
+}
+$('dialogbody').addEventListener('click',event=>{
+  const button=event.target.closest('[data-reward]');
+  if(!button||s.phase!=='next'||!s.offers.includes(button.dataset.reward))return;
+  const id=button.dataset.reward;
+  let rewardName=rewards[id].name;
+  if(id==='tickets')s.tickets+=4;
+  if(id==='boost')s.base*=1.2;
+  if(id==='upgrade'){
+    const index=s.gear.indexOf(Math.min(...s.gear));
+    s.gear[index]++;
+    rewardName+='（'+suits[index].name+' Lv.'+s.gear[index]+'）';
+  }
+  s.turns=id==='time'?24:20;
+  s.round++;
+  s.goal=Math.ceil((s.cash*1.58+500)/100)*100;
+  s.offers=[];
+  s.phase='play';
+  s.last='READY TO PLAY';
+  hot=false;
+  log('ROUND',rewardName+'を獲得。新しい目標は '+fmt(s.goal)+'円。');
+  persist();
+  $('dialog').close();
+  message(s.last);
+  paint();
+  render();
+});
+function shoot(){
+  if(busy||$('dialog').open)return;
+  if(s.phase==='next'){offerRewards();return}
+  if(s.phase!=='play'){
+    s=fresh(s.bestClear);
+    digits=s.digits;
+    hot=false;
+    message(s.last);
+    paint();
+    persist();
+    render();
+    return;
+  }
+  startSpin();
+}
 async function startSpin(){busy=true;const p=drawSpin();s.spin++;s.cash-=p.b;s.turns--;s.pending=p;persist();hot=false;render();tone(245,.11,'triangle',0,420);message(p.ant?'先バレ　◆　信号受信':'入賞');if(p.ant){tone(490,.18,'sine',0,810);tone(980,.3,'sine',.13,710);$('screen').classList.add('signal','reach')}await rest(p.ant?650:220);
 message(p.vib?'振動予告　◆　共振':'変動開始',p.vib?'shake reach':'');if(p.vib)tone(91,.52,'triangle',0,46);const cycles=p.reach?12:7;for(let i=0;i<cycles;i++){digits=[i>=4?p.result[0]:randomDigit(),randomDigit(),i>=6?p.result[2]:randomDigit()];if(i===6&&p.reach){message('REACH　◆　リーチ','reach');tone(392,.13,'triangle');tone(588,.23,'triangle',.16)}if(!reduced()||i===4||i===6)paint();await rest(i>7?135:83)}
 if(p.reach){message('中央図柄、停止…','held');await rest(380)}digits=[...p.result];hot=p.win;paint();let result=settle(p);if(p.win){message('図柄揃い　◆　大当り！','hit win');[392,494,659,784,988].forEach((f,i)=>tone(f,.28,'triangle',i*.08));spark();await rest(430);banner('大 当 り','◆　CITY JACKPOT　◆',fmt(p.b*4)+' 円　×　'+Number(result.rate.toFixed(2)));await rest(820);for(const part of result.parts){banner(part,'EQUIPMENT BONUS');message('装備発動','hit');tone(660,.18,'sine',0,990);await rest(520)}banner('＋'+fmt(result.gain)+' 円','TOTAL PAYOUT','チケット ＋2枚');message(s.last,'hit');$('mult').textContent=mx(result.rate);await rest(660);if(p.enter){banner('RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち 3回転　・　配当 ×2','rushfx');message('RUSH 突入　◆　右打ちへ','hit win');tone(330,.38,'sawtooth',0,740);await rest(750)}}else message(s.last);
 $('fx').className='fx';busy=false;render();if(s.phase==='next'||s.phase==='clear')message(s.phase==='clear'?'全ラウンド達成！':'ROUND CLEAR　◆　目標達成','hit');if(s.phase==='over')message('遊技終了　◆　目標未達');}
 $('items').addEventListener('click',e=>{let b=e.target.closest('[data-buy]');if(!b||b.disabled||busy)return;let i=Number(b.dataset.buy),lv=s.gear[i],cost=price(lv);if(lv>=3||s.tickets<cost||s.phase!=='play')return;s.tickets-=cost;s.gear[i]++;log('SHOP',suits[i].name+'を'+(lv?'強化':'装備')+'。Lv.'+s.gear[i]+' / チケット−'+cost+'枚');tone(660,.12,'sine');tone(880,.16,'sine',.1);persist();render()});
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(bets[s.bet+1]>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};$('shoot').onclick=shoot;
-$('audio').onclick=()=>{sound=!sound;try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>1回転でBET分の円を消費。入賞時の先バレ、変動時の振動予告はチャンス。左右が揃うとリーチ、中央も揃えば大当りです。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの4倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。装備はLv.3まで強化できます。目標未達で回転か資金が尽きると終了です。</p>');$('dialogok').onclick=()=>$('dialog').close();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('dialog').open&&(!e.target.closest('button')||e.target===$('shoot'))){e.preventDefault();shoot()}});
+$('audio').onclick=()=>{sound=!sound;try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>1回転でBET分の円を消費。入賞時の先バレ、変動時の振動予告はチャンス。左右が揃うとリーチ、中央も揃えば大当りです。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの4倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('dialog').open&&(!e.target.closest('button')||e.target===$('shoot'))){e.preventDefault();shoot()}});
 if(s.pending)settle(s.pending);digits=s.digits;message(s.phase==='next'?'ROUND CLEAR　◆　目標達成':s.phase==='clear'?'全ラウンド達成！':s.phase==='over'?'遊技終了　◆　目標未達':s.last);paint();render();
 </script></html>
