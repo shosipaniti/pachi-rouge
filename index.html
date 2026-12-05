@@ -79,6 +79,15 @@
 .cabinet .fx.reachcut b{letter-spacing:.14em;font-size:6.5cqw}
 .fx.reachcut em:empty{display:none}
 @keyframes cut-in{from{opacity:.2;transform:translate(-8%,-50%) skewX(-14deg)}to{opacity:1;transform:translate(0,-50%)}}
+.cabinet[data-service]{--rail:#7af9ff;--rail-dark:#173e63}
+.cabinet[data-service="last"]{--rail:#ffb183;--rail-dark:#682546}
+.cabinet[data-service="hit"]{--rail:#ffe590;--rail-dark:#71451a}
+.cabinet[data-service] .screen{box-shadow:inset 0 0 0 2px var(--rail),0 0 14px var(--rail-dark)}
+.cabinet[data-service] .crown{color:var(--rail);text-shadow:0 2px 2px var(--rail-dark),0 0 12px var(--rail)}
+#rushRoute{display:none}
+.cabinet[data-service] #mode{display:none}
+.cabinet[data-service] #rushRoute{display:inline-block;padding:2px 6px;border-left:3px solid var(--rail);background:var(--rail-dark);color:white;font:bold clamp(8px,1.8cqw,12px) system-ui;letter-spacing:.06em}
+.fx.railcut{--rim:#aafaff;--ink:#174b75}
 </style>
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
@@ -87,7 +96,7 @@
   <div class="window">
     <div class="screen" id="screen">
       <canvas id="scene" width="560" height="212" aria-label="夜景と3つの図柄"></canvas>
-      <div class="overlay"><span id="mode" class="mode"></span></div>
+      <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em></div>
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
@@ -189,6 +198,24 @@ function passingExpress(time,gold,limited){
   c.fillStyle='#fff5b8';c.fillRect(237,12,7,3);
   c.restore();
 }
+// Tunnel lights stream past the sides, leaving all three reel lanes visible.
+function rushTunnel(time,last,limited){
+  c.save();
+  const phase=limited ? 0.45 : (time%920)/920;
+  for(const side of [-1,1]){
+    for(let lamp=0;lamp<7;lamp++){
+      const depth=((lamp+phase)/7)**2;
+      const x=280+side*(138+depth*155), y=84-depth*64;
+      c.strokeStyle=last?'#ffad84':'#7aebff';
+      c.lineWidth=1+depth*5;
+      c.beginPath();c.moveTo(x,y);
+      c.lineTo(x+side*(4+depth*32),y-depth*14);c.stroke();
+      c.strokeStyle=last?'#b6496e':'#3279ad';
+      c.beginPath();c.moveTo(x,188-y);c.lineTo(x+side*(8+depth*42),188-y+depth*16);c.stroke();
+    }
+  }
+  c.restore();
+}
 function frameMiddle(){
   c.fillStyle='#090716ad';
   c.fillRect(0,0,238,H);c.fillRect(320,0,W-320,H);
@@ -240,7 +267,7 @@ function paint(){
 
 paint();
 const suits=[{name:'予兆アンテナ',color:'#ff95b3',effect:'先バレ時の大当り配当',factor:2},{name:'振動コイル',color:'#81e5cf',effect:'振動予告時の大当り配当',factor:2.5},{name:'加速コア',color:'#ffc673',effect:'RUSH突入ごとに基礎倍率',factor:1.5}];
-const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null,stock:[],air:[],aim:"auto",goalReached:false});
+const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,rushStreak:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null,stock:[],air:[],aim:"auto",goalReached:false});
 let s=fresh(),sound=true,busy=false,context;try{let saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.gear)&&Array.isArray(saved.logs))s={...fresh(),shots:saved.spin,...saved};sound=localStorage.getItem('pb-sound')!=='off'}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(s));$('saveStatus').textContent='自動セーブ済み'}catch{$('saveStatus').textContent='今回のプレイのみ保存'}}
 function log(tag,msg){s.logs.unshift({turn:s.spin,tag,msg});s.logs.length=Math.min(s.logs.length,50)}
@@ -255,7 +282,7 @@ function lamp(spin){
 }
 function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
-$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=mx(s.base*(s.rush?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
+$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
 $('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=s.phase!=='play'&&busy;$('handle').disabled=s.phase!=='play';
 $('action').textContent=s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':'長押しで連射';
 $('gateName').textContent=aimRight()?'右打ち・電チュー':'左打ち・ヘソ';
@@ -462,9 +489,10 @@ function drawSpin(wasRush=s.rush>0,bet=bets[s.bet]){
   const expressChance=win ? 0.62 : (special ? 0.34 : 0.12);
   const express=reach&&Math.random()<expressChance;
   return {win,ant,vib,reach,special,express,enter:win&&!wasRush&&Math.random()<.49,
-    color,wasRush,b:bet,award:BASE_AWARD,result:[left,middle,right]};
+    color,wasRush,rushLeft:wasRush?s.rush:0,b:bet,award:BASE_AWARD,result:[left,middle,right]};
 }
 function settle(p){let rate=s.base*(p.wasRush?2:1);const parts=[];if(p.win&&p.ant&&s.gear[0]){const f=value(0,s.gear[0]);rate*=f;parts.push('予兆アンテナ '+mx(f))}if(p.win&&p.vib&&s.gear[1]){const f=value(1,s.gear[1]);rate*=f;parts.push('振動コイル '+mx(f))}const gain=p.win?Math.round(p.b*(p.award??4)*rate):0;
+s.rushStreak=p.wasRush&&p.win?s.rushStreak+1:0;
 s.cash+=gain;s.digits=p.result;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
 if(!p.reserved&&p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モードへ。');if(p.enter){s.rush+=3;if(s.gear[2])s.base*=value(2,s.gear[2]);log('RUSH','RUSH突入！ 3回転の配当が2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''))}
 if(s.cash>=s.goal){s.goalReached=true;stopFeed()}
@@ -767,14 +795,18 @@ async function rollSymbols(p){
         const previous=time;
         time=Math.min(until,Math.max(from,from+now-started));
         if(p.express&&previous<900&&time>=900){
-          message(gold?'黄金特急　◆　接近':'夜行特急　◆　接近','reach');
+          if(p.wasRush){
+            message(gold?'黄金特急　◆　追越予告':'追越予告　◆　特急接近','reach');
+            tone(147,.48,'sawtooth',0,392);
+          }else message(gold?'黄金特急　◆　接近':'夜行特急　◆　接近','reach');
           tone(660,.34,'triangle',0,830);tone(494,.34,'sine',.08,622);
         }
         if(previous<leftStop&&time>=leftStop)tone(300,.09,'triangle');
         if(previous<rightStop&&time>=rightStop){
           tone(392,.14,'triangle');
           if(p.reach){
-            banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut');
+            if(p.wasRush)banner('追撃リーチ','◆　夜行特急 RUSH　◆','','reachcut railcut');
+            else banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut');
             message('左右停止　◆　中央に注目','reach');
             tone(588,.26,'triangle',.22);
           }
@@ -802,6 +834,7 @@ async function rollSymbols(p){
         });
         if(!limited||time===until||Math.floor(time/200)!==Math.floor(previous/200)){
           paint();
+          if(p.wasRush)rushTunnel(time,p.rushLeft===1,limited);
           if(p.express&&time>=900&&time<2150)passingExpress(time,gold,limited);
           if(p.reach&&time>=7300&&time<middleStop)frameMiddle();
         }
@@ -826,6 +859,14 @@ async function rollSymbols(p){
 async function startSpin(p){
   hot=false;
   let notice=p.vib?'振動予告　◆　共振':p.wasRush?'右打ち変動':'変動開始';
+  if(p.wasRush){
+    const last=p.rushLeft===1;
+    $('cabinet').dataset.service=last?'last':'express';
+    $('mult').textContent=mx(s.base*2);
+    $('rushRoute').textContent=last?'RUSH　最終便':'RUSH　'+(p.rushLeft?'残り'+p.rushLeft+'回':'夜行特急');
+    if(!p.vib)notice=last?'最終便　◆　発車':'夜行特急　◆　加速開始';
+    tone(last?220:330,.22,'triangle');tone(last?165:440,.26,'triangle',.18);
+  }
   if(strongHold(p.color)){
     $('screen').dataset.hold=p.color;
     notice=colorNames[p.color]+'保留　◆　'+(p.vib?'振動予告':'変動開始');
@@ -835,11 +876,23 @@ async function startSpin(p){
   await rollSymbols(p);
   const result=settle(p);
   if(p.win){
-    message('図柄揃い　◆　大当り！','hit win');
-    [392,494,659,784,988].forEach((f,i)=>tone(f,.28,'triangle',i*.1));
+    if(p.wasRush)$('cabinet').dataset.service='hit';
+    message(p.wasRush?'夜行特急　◆　大当り！':'図柄揃い　◆　大当り！','hit win');
+    const notes=p.wasRush?[392,523,659,784,1047,1319]:[392,494,659,784,988];
+    if(p.wasRush&&p.rushLeft===1){
+      tone(523,.65,'sine',.75);tone(784,.55,'sine',.94);
+    }
+    notes.forEach((f,i)=>tone(f,.28,'triangle',i*.1));
     spark();
     await rest(1150);
-    banner('大 当 り','◆　CITY JACKPOT　◆',fmt(p.b*(p.award??4))+' 円　×　'+Number(result.rate.toFixed(2)));
+    const payout=fmt(p.b*(p.award??4))+' 円　×　'+Number(result.rate.toFixed(2));
+    if(p.wasRush){
+      const title=p.rushLeft===1?'最終便、大当り':s.rushStreak>1?s.rushStreak+'連続 大当り':'特急 大当り';
+      const caption=s.rushStreak>1?'RUSH　◆　'+s.rushStreak+'回連続':'◆　夜行特急 RUSH　◆';
+      banner(title,caption,payout,'reachcut goldcut');
+      tone(784,.34,'triangle',0,1047);
+      if(s.rushStreak>1)tone(1319,.40,'sine',.25);
+    }else banner('大 当 り','◆　CITY JACKPOT　◆',payout);
     await rest(1650);
     for(const part of result.parts){
       banner(part,'EQUIPMENT BONUS');
@@ -859,6 +912,7 @@ async function startSpin(p){
     message(p.reach?'リーチはずれ':s.last);
     await rest(p.reach?850:100);
   }
+  delete $('cabinet').dataset.service;
   delete $('screen').dataset.hold;
   $('fx').className='fx';render();
 }
