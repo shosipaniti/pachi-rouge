@@ -124,17 +124,39 @@ poly([[0,184],[50,176],[84,182],[118,176],[163,189],[230,183],[260,193],[310,185
 night();
 const maps=['11111/10001/10001/10001/10001/10001/11111','00100/01100/00100/00100/00100/00100/01110','11111/00001/00001/11111/10000/10000/11111','11111/00001/00001/01111/00001/00001/11111','10001/10001/10001/11111/00001/00001/00001','11111/10000/10000/11111/00001/00001/11111','11111/10000/10000/11111/10001/10001/11111','11111/00011/00110/00110/01100/01100/01100','11111/10001/10001/11111/10001/10001/11111','11111/10001/10001/11111/00001/00001/11111'];
 function digit(c,n,x,y,hot){c.save();c.translate(x,y);c.transform(1,0,-.11,1,0,0);let p=new Path2D();if(n===7){let coords=[[4,0],[65,0],[65,17],[59,17],[59,23],[53,23],[53,29],[48,29],[48,37],[42,37],[42,45],[37,45],[37,56],[31,56],[31,67],[26,67],[26,78],[6,78],[6,66],[11,66],[11,53],[17,53],[17,43],[23,43],[23,33],[30,33],[30,25],[38,25],[38,19],[17,19],[17,26],[0,26],[0,4],[4,4]];coords.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b));p.closePath()}else{maps[n].split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')p.rect(i*12,j*11,12,11)}))}
-c.lineJoin='round';c.translate(3,5);c.strokeStyle='#191126';c.lineWidth=10;c.stroke(p);c.strokeStyle='#b88fd5';c.lineWidth=6;c.stroke(p);c.fillStyle='#573f76';c.fill(p);c.translate(-3,-5);c.lineWidth=8;c.strokeStyle='#35283f';c.stroke(p);c.lineWidth=4;c.strokeStyle=hot?'#ffe8ad':'#cffdf1';c.stroke(p);let g=c.createLinearGradient(0,0,0,79);(hot?['#fff4c1','#ffe2a0','#efa64b','#c8715e','#fff0a5']:['#ebfff5','#adffe0','#73edc7','#3d9c9c','#8ef1cc']).forEach((color,i)=>g.addColorStop(i/4,color));c.fillStyle=g;c.fill(p);c.clip(p);for(let i=4;i<79;i+=3){c.fillStyle='#142e4225';c.fillRect(-5,i,80,1)}c.fillStyle='#ffffff99';c.fillRect(1,2,60,2);c.restore()}
+  const colors=n===7?symbolMetals.gold:n%2?symbolMetals.ruby:symbolMetals.silver;
+  c.lineJoin='round';
+  c.translate(3,5);
+  c.lineWidth=10;c.strokeStyle='#231322';c.stroke(p);
+  c.lineWidth=6;c.strokeStyle=colors[3];c.stroke(p);
+  c.translate(-3,-5);
+  c.lineWidth=8;c.strokeStyle='#251721';c.stroke(p);
+  c.lineWidth=4;c.strokeStyle=hot?'#fff4a8':colors[0];c.stroke(p);
+  const face=c.createLinearGradient(0,0,14,78);
+  const stops=[0,.16,.45,.48,.82,1];
+  colors.forEach((color,i)=>face.addColorStop(stops[i],color));
+  c.fillStyle=face;c.fill(p);
+  c.clip(p);
+  c.transform(1,0,-.48,1,0,0);
+  c.fillStyle='#ffffff38';c.fillRect(38,0,5,79);c.fillRect(46,0,2,79);
+  c.fillStyle='#ffffffe0';c.fillRect(1,2,60,2);
+  c.restore();
+}
+const symbolMetals={
+  gold:['#fff7bf','#ffe169','#ffbf23','#a85a06','#f9ad0a','#ffec92'],
+  ruby:['#ffe2bd','#ff6960','#f62138','#800722','#d8132a','#ff7363'],
+  silver:['#e4f9ff','#a6daff','#74b5ee','#31588b','#669fd1','#daeaff']
+};
 let digits=[7,7,7],hot=false,particles=0;
 const strip=[1,2,3,4,5,6,7,8,9];
 const pitch=90, reelX=[160,245,330];
 const symbolCache=new Map();
-function symbol(value,x,y,gold,alpha){
-  const key=value+(gold?10:0);
+function symbol(value,x,y,hot,alpha){
+  const key=value+(hot?10:0);
   if(!symbolCache.has(key)){
     const tile=document.createElement('canvas');
     tile.width=96;tile.height=100;
-    digit(tile.getContext('2d'),value,15,8,gold);
+    digit(tile.getContext('2d'),value,15,8,hot);
     symbolCache.set(key,tile);
   }
   c.globalAlpha=alpha;
@@ -689,11 +711,13 @@ function reelPosition(track,time){
   return start+(end-start)*travel/(coast+brake/2);
 }
 async function rollSymbols(p){
-  const middleStop=p.reach?8500:4450;
+  const leftStop=p.reach?2150:900;
+  const rightStop=p.reach?3350:1350;
+  const middleStop=p.reach?8500:1750;
   const tracks=[
-    reelTrack(digits[0]-1,p.result[0],2150,1100),
-    reelTrack(digits[1]-1,p.result[1],middleStop,p.reach?4950:1200),
-    reelTrack(digits[2]-1,p.result[2],3350,1250)
+    reelTrack(digits[0]-1,p.result[0],leftStop,p.reach?1100:400),
+    reelTrack(digits[1]-1,p.result[1],middleStop,p.reach?4950:550),
+    reelTrack(digits[2]-1,p.result[2],rightStop,p.reach?1250:500)
   ];
   let time=0;
   async function advance(until){
@@ -702,8 +726,8 @@ async function rollSymbols(p){
       function frame(now){
         const previous=time;
         time=Math.min(until,Math.max(from,from+now-started));
-        if(previous<2150&&time>=2150)tone(300,.09,'triangle');
-        if(previous<3350&&time>=3350){
+        if(previous<leftStop&&time>=leftStop)tone(300,.09,'triangle');
+        if(previous<rightStop&&time>=rightStop){
           tone(392,.14,'triangle');
           if(p.reach){
             message('リーチ','reach');
@@ -738,7 +762,7 @@ async function rollSymbols(p){
   reelPositions=null;signalCount=0;
   digits=[...p.result];hot=p.win;paint();
   tone(p.win?660:198,.13,'triangle');
-  await rest(p.reach?800:430);
+  await rest(p.reach?800:150);
 }
 async function startSpin(p){
   hot=false;
@@ -774,7 +798,7 @@ async function startSpin(p){
     }
   }else{
     message(p.reach?'リーチはずれ':s.last);
-    await rest(p.reach?850:400);
+    await rest(p.reach?850:100);
   }
   delete $('screen').dataset.hold;
   $('fx').className='fx';render();
