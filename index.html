@@ -146,7 +146,9 @@
       <i class="rim-lamps" aria-hidden="true"></i>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="cutin" aria-hidden="true"><i></i></div>
-      <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em></div>
+      <div class="route-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="interlock"><i aria-hidden="true"></i><button id="screenPush" type="button" aria-label="液晶のPUSHを押す" disabled>PUSH</button><i aria-hidden="true"></i></div>
+      <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em><span id="stTicket"></span></div>
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
   <div class="window">
@@ -595,6 +597,11 @@ function fieldFrame(){
   }
 }
 const NORMAL_ODDS=18, RUSH_ODDS=2.8, RUSH_SPINS=6, BASE_AWARD=24;
+for(let i=0;i<RUSH_SPINS;i++){
+  const punch=document.createElement('i');
+  punch.style.setProperty('--punch-delay',i*85+'ms');
+  $('stTicket').append(punch);
+}
 function holdColor(win){
   const roll=Math.random();
   const [gold,red,green,blue]=win?[.18,.55,.78,.9]:[.0004,.0044,.085,.3];
@@ -999,23 +1006,29 @@ function stationClock(tick,progress){
 }
 // The timed fallback and the PUSH button both advance the same saved spin.
 async function waitForPush(prompt){
-  const cabinet=$('cabinet'),push=$('pushCap');
+  const cabinet=$('cabinet'),push=$('pushCap'),screenPush=$('screenPush');
   playCutin(cabinet.dataset.sp==='departure'?'switch':(cabinet.dataset.sp||'gate'),640,true);
   cabinet.classList.add('judging');
   tone(524,.12,'sine');
   message('PUSH　◆　'+prompt);
-  push.disabled=false;
+  push.disabled=screenPush.disabled=false;
   await new Promise(resolve=>{
     const finish=()=>{
       clearTimeout(timer);
       push.removeEventListener('click',finish);
+      screenPush.removeEventListener('click',finish);
       resolve();
     };
     const timer=setTimeout(finish,3500);
     push.addEventListener('click',finish);
+    screenPush.addEventListener('click',finish);
   });
-  push.disabled=true;
-  cabinet.classList.remove('judging');
+  push.disabled=screenPush.disabled=true;
+  cabinet.classList.replace('judging','latched');
+  tone(124,.11,'triangle',0,48);
+  tone(625,.07,'sine',.065,270);
+  await rest(280);
+  cabinet.classList.remove('latched');
 }
 async function specialReach(route){
   const cabinet=$('cabinet');
@@ -1136,6 +1149,7 @@ async function rollSymbols(p){
           const lamps=time<4940?1:(time<5730||!p.special?2:3);
           if(lamps!==signalCount){
             signalCount=lamps;
+            $('screen').dataset.signalStep=lamps;
             $('fx').className='fx';
             message(['','第一信号　点灯','第二信号　◆　次が点けば…','第三信号　進路開通'][lamps],'reach');
             tone([0,494,622,740][lamps],.19,'triangle');
@@ -1211,6 +1225,7 @@ async function rollSymbols(p){
   }
   await advance(middleStop);
   reelPositions=null;signalCount=0;
+  delete $('screen').dataset.signalStep;
   if(p.special){
     playCutin(p.route||'gate',600,true);
     message(p.win?scene.pass:scene.fail,p.win?'hit':'reach');
@@ -1287,7 +1302,7 @@ async function departureChallenge(judge){
     message(judge.revival?'臨時信号点灯　◆　特急線へ！':'特急線開通！','hit win');
     [392,494,659,988].forEach((hz,i)=>tone(hz,.28,'triangle',i*.11));
     await rest(700);
-    banner(judge.revival?'逆転 RUSH 突入':'RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち '+RUSH_SPINS+'回　・　配当 ×2','rushfx','express');
+    banner(judge.revival?'逆転 RUSH 突入':'RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち '+RUSH_SPINS+'回　・　配当 ×2','rushfx ticket','express');
     message('RUSH 突入　◆　右打ちへ','hit');await rest(1850);
     if(s.gear[2]){
       showMultiplier({name:suits[2].name,factor:value(2,s.gear[2]),color:suits[2].color,before:base,after:s.base},judge.bonusIndex,true);
@@ -1340,7 +1355,7 @@ async function startSpin(p){
     if(p.wasRush){
       const title=p.rushLeft===1?'最終便で継続！':'RUSH 継続！';
       const caption=s.rushStreak+'連　◆　右打ち'+RUSH_SPINS+'回 再始動';
-      banner(title,caption,payout,'reachcut goldcut','express');
+      banner(title,caption,payout,'reachcut goldcut ticket','express');
       tone(784,.34,'triangle',0,1047);
       if(s.rushStreak>1)tone(1319,.40,'sine',.25);
     }else banner('大 当 り','◆　CITY JACKPOT　◆',payout);
