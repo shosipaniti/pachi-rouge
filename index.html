@@ -89,6 +89,13 @@
 .cabinet[data-service] #mode{display:none}
 .cabinet[data-service] #rushRoute{display:inline-block;padding:2px 6px;border-left:3px solid var(--rail);background:var(--rail-dark);color:white;font:bold clamp(8px,1.8cqw,12px) system-ui;letter-spacing:.06em}
 .fx.railcut{--rim:#aafaff;--ink:#174b75}
+.cabinet .fx.multiplier{isolation:isolate;overflow:hidden;border-block:2px solid var(--accent);background:linear-gradient(100deg,#121321ef,#302345fa 50%,#121321ef);color:var(--accent);text-shadow:0 2px 0 #241227}
+.fx.multiplier::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(116deg,transparent 0 14px,var(--accent) 15px 16px,transparent 17px 28px);opacity:.16;animation:rail-sweep .6s ease-out both}
+.cabinet .fx.multiplier b{display:block;font:900 italic 10cqw/1 system-ui;color:#fff8dc;text-shadow:0 2px #ae6d39,0 0 10px var(--accent);animation:rate-impact .42s ease-out both}
+.cabinet .fx.multiplier small,.cabinet .fx.multiplier em{letter-spacing:.05em;font:bold clamp(9px,2.4cqw,14px) system-ui}
+@media(prefers-reduced-motion:reduce){.fx.multiplier::before{animation:none}}
+@keyframes rail-sweep{from{background-position:-70px 0}to{background-position:0 0}}
+@keyframes rate-impact{0%{transform:scale(.62)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
 </style>
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
@@ -294,7 +301,7 @@ function lamp(spin){
 }
 function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
-$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
+$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=$('mult').dataset.bonus||mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
 $('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=s.phase!=='play'&&busy;$('handle').disabled=s.phase!=='play';
 $('action').textContent=s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':'長押しで連射';
 $('gateName').textContent=aimRight()?'右打ち・電チュー':'左打ち・ヘソ';
@@ -526,12 +533,23 @@ function drawSpin(wasRush=s.rush>0,bet=bets[s.bet]){
   return {win,ant,vib,reach,special,express,enter:win&&!wasRush&&Math.random()<.49,
     color,wasRush,rushLeft:wasRush?s.rush:0,b:bet,award:BASE_AWARD,result:[left,middle,right]};
 }
-function settle(p){let rate=s.base*(p.wasRush?2:1);const parts=[];if(p.win&&p.ant&&s.gear[0]){const f=value(0,s.gear[0]);rate*=f;parts.push('予兆アンテナ '+mx(f))}if(p.win&&p.vib&&s.gear[1]){const f=value(1,s.gear[1]);rate*=f;parts.push('振動コイル '+mx(f))}const gain=p.win?Math.round(p.b*(p.award??4)*rate):0;
+function settle(p){
+  const base=s.base, parts=[];
+  let rate=base;
+  function multiply(name,factor,color){
+    const before=rate;
+    rate*=factor;
+    parts.push({name,factor,color,before,after:rate});
+  }
+  if(p.wasRush)multiply('RUSH',2,'#7af9ff');
+  if(p.win&&p.ant&&s.gear[0])multiply(suits[0].name,value(0,s.gear[0]),suits[0].color);
+  if(p.win&&p.vib&&s.gear[1])multiply(suits[1].name,value(1,s.gear[1]),suits[1].color);
+  const gain=p.win?Math.round(p.b*(p.award??4)*rate):0;
 s.rushStreak=p.wasRush&&p.win?s.rushStreak+1:0;
-s.cash+=gain;s.digits=p.result;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
+s.cash+=gain;s.digits=p.result;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.map(part=>part.name+' '+mx(part.factor)).join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
 if(!p.reserved&&p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モードへ。');if(p.enter){s.rush+=3;if(s.gear[2])s.base*=value(2,s.gear[2]);log('RUSH','RUSH突入！ 3回転の配当が2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''))}
 if(s.cash>=s.goal){s.goalReached=true;stopFeed()}
-s.pending=null;persist();return {gain,rate,parts}}
+s.pending=null;persist();return {gain,rate,parts,base}}
 function showDialog(title,body,ok='閉じる'){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=body;$('dialogok').textContent=ok;if(!$('dialog').open)$('dialog').showModal()}
 const rewards = {
   tickets: {name:'仕入れ券', text:'チケットを4枚獲得。装備の購入・強化に使える。'},
@@ -911,6 +929,19 @@ async function rollSymbols(p){
   tone(p.win?660:198,.13,'triangle');
   await rest(p.reach?800:150);
 }
+function showMultiplier(part,index,baseBoost=false){
+  const {name,factor,color,before,after}=part;
+  const fx=$('fx'),mult=$('mult');
+  fx.style.setProperty('--accent',color);
+  banner(mx(after),name+'　'+mx(factor),(baseBoost?'基礎倍率':'配当倍率')+'　'+mx(before)+' → '+mx(after),'multiplier');
+  mult.dataset.bonus=mx(after);
+  mult.textContent=mx(after);
+  message(baseBoost?'次回から基礎倍率アップ':name+' 発動','hit');
+  const root=392*Math.pow(1.26,index);
+  tone(132,.16,'sine',0,46);
+  for(const [beat,ratio] of [[0,1],[.09,1.25],[.18,1.5],[.28,2]])tone(root*ratio,.22,'triangle',beat);
+  spark();
+}
 async function startSpin(p){
   hot=false;
   let notice=p.vib?'振動予告　◆　共振':p.wasRush?'右打ち変動':'変動開始';
@@ -942,7 +973,8 @@ async function startSpin(p){
     notes.forEach((f,i)=>tone(f,.28,'triangle',i*.1));
     spark();
     await rest(1150);
-    const payout=fmt(p.b*(p.award??4))+' 円　×　'+Number(result.rate.toFixed(2));
+    const award=p.b*(p.award??4);
+    const payout='基本配当　'+fmt(award)+' 円';
     if(p.wasRush){
       const title=p.rushLeft===1?'最終便、大当り':s.rushStreak>1?s.rushStreak+'連続 大当り':'特急 大当り';
       const caption=s.rushStreak>1?'RUSH　◆　'+s.rushStreak+'回連続':'◆　夜行特急 RUSH　◆';
@@ -950,13 +982,12 @@ async function startSpin(p){
       tone(784,.34,'triangle',0,1047);
       if(s.rushStreak>1)tone(1319,.40,'sine',.25);
     }else banner('大 当 り','◆　CITY JACKPOT　◆',payout);
-    await rest(1650);
-    for(const part of result.parts){
-      banner(part,'EQUIPMENT BONUS');
-      message('装備発動','hit');tone(660,.18,'sine',0,990);
-      await rest(1350);
+    await rest(p.wasRush?850:1650);
+    for(const [index,part] of result.parts.entries()){
+      showMultiplier(part,index);
+      await rest(p.wasRush&&index===0?800:1350);
     }
-    banner('＋'+fmt(result.gain)+' 円','TOTAL PAYOUT','チケット ＋2枚');
+    banner('＋'+fmt(result.gain)+' 円','獲得配当',fmt(award)+' 円 '+mx(result.rate)+'　／　チケット ＋2枚','goldcut reachcut');
     message(s.last,'hit');$('mult').textContent=mx(result.rate);
     await rest(1750);
     if(p.enter){
@@ -964,11 +995,16 @@ async function startSpin(p){
       message('RUSH 突入　◆　右打ちへ','hit win');
       tone(330,.38,'sawtooth',0,740);
       await rest(1850);
+      if(s.gear[2]){
+        showMultiplier({name:suits[2].name,factor:value(2,s.gear[2]),color:suits[2].color,before:result.base,after:s.base},result.parts.length,true);
+        await rest(1350);
+      }
     }
   }else{
     message(p.reach?'リーチはずれ':s.last);
     await rest(p.reach?850:100);
   }
+  delete $('mult').dataset.bonus;
   delete $('cabinet').dataset.service;
   delete $('screen').dataset.hold;
   $('fx').className='fx';render();
