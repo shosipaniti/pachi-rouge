@@ -28,11 +28,11 @@
 .cabinet .screenmsg{bottom:4%}.cabinet .screenmsg strong{font-size:clamp(8px,2.1cqw,12px);padding:3px 6px;letter-spacing:.06em}
 .cabinet .fieldwrap{position:absolute;left:11.5%;width:77%;top:45.5%;height:20.7%;margin:0;border:0;border-radius:0;background:transparent}
 #field{height:100%}.cabinet .fx b{font-size:5.6cqw}
-#relic{position:absolute;top:15.2%;left:31%;width:38%;height:11%;z-index:3;transform:translateY(-122%);transition:transform .39s ease-in}
+#relic{position:absolute;top:15.2%;left:20%;width:60%;height:16%;z-index:3;transform:translateY(-122%);transition:transform .39s ease-in}
 #relic i{position:absolute;width:5%;height:235%;bottom:40%;left:22%;background:repeating-linear-gradient(0deg,#3b3448 0 4px,#9697ad 4px 7px,#272733 7px 9px);box-shadow:inset 2px 0 #dad7e4}
 #relic i+i{left:74%}
-#relic div{position:absolute;inset:0;clip-path:polygon(0 0,31% 19%,50% 0,69% 19%,100% 0,88% 62%,50% 100%,12% 62%);background:linear-gradient(155deg,#181421,#deceee 15%,#585064 21%,#f1c8ff 29%,#39304c 36%,#a59ea9 61%,#362b51 67%,#e8d5ef 81%,#272132);display:grid;place-items:center}
-#relic b{font:900 italic 4.7cqw serif;color:#fcf4db;text-shadow:0 1px #fff,0 3px #9a3242,2px 4px #29222a;background:linear-gradient(180deg,#772740,#361227);padding:0 8%;clip-path:polygon(0 0,100% 0,93% 77%,50% 100%,7% 77%)}
+#relic img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #080410)}
+.cabinet[data-sp] #scene{image-rendering:auto}
 .cabinet.drop #relic{transform:translateY(108%);transition:transform .24s cubic-bezier(.58,.02,.96,.74)}
 .cabinet.signal-on:not(.drop) #relic{transform:translateY(-46%)}.pilotlamp{position:absolute;top:68%;left:44.8%;width:10%;height:7%;border-radius:40%;pointer-events:none}
 .signal-on .pilotlamp,.drop .pilotlamp{background:radial-gradient(ellipse,#ffe9cc,#ff3758 44%,transparent 74%);box-shadow:0 0 18px #ff335b}
@@ -149,7 +149,7 @@
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
   <div class="window">
-    <div id="relic" aria-hidden="true"><i></i><i></i><div><b>夜 行 門</b></div></div>
+    <div id="relic" aria-hidden="true"><i></i><i></i><img src="./assets/reach/gate-crest.webp" width="840" height="280" alt=""></div>
     <div class="fieldwrap"><canvas id="field" width="560" height="700" aria-label="釘と入賞口を通る玉の軌道"></canvas></div>
   </div>
   <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong>保留</strong><span id="lamps" class="lamps"></span></div>
@@ -837,49 +837,50 @@ function release(source){
   held=null;
   $('cabinet').classList.remove('firing');
 }
+const reachMedia=new Map();
+function prepareReach(route,motion){
+  const key=route==='bridge'||route==='blackout'?route:'gate';
+  let media=reachMedia.get(key);
+  if(!media){
+    const still=new Image();
+    still.src='./assets/reach/'+key+'.webp';
+    media={still,clip:null};reachMedia.set(key,media);
+  }
+  if(motion&&!media.clip){
+    const clip=document.createElement('video');
+    clip.muted=true;clip.playsInline=true;clip.preload='auto';
+    clip.src='./assets/reach/'+key+'.mp4';
+    media.clip=clip;
+  }
+  return media;
+}
+function drawReachBackdrop(route){
+  const media=reachMedia.get(route);
+  const clip=media?.clip,still=media?.still;
+  if(clip&&!clip.paused&&clip.readyState>=2)c.drawImage(clip,0,0,W,H);
+  else if(still?.naturalWidth)c.drawImage(still,0,0,W,H);
+  else c.drawImage(bg,0,0);
+}
 function gateScene(t,limited,drive=0){
-  c.drawImage(bg,0,0);
-  const vanX=280,vanY=107;
-  const sky=c.createRadialGradient(vanX,vanY,2,vanX,vanY,135);
-  sky.addColorStop(0,'rgba(255,207,153,'+(.1+.65*t)+')');sky.addColorStop(1,'transparent');
-  c.fillStyle=sky;c.fillRect(0,0,W,H);
-  for(let j=0;j<15;j++){
-    const depth=limited?.6:((j/15+t*.75)%1)**2;
-    const y=vanY+depth*105,half=depth*167;
-    c.strokeStyle=j%2?'#e1a3d8':'#81dcc9';c.lineWidth=1+depth*2;
-    c.beginPath();c.moveTo(vanX-half,y);c.lineTo(vanX+half,y);c.stroke();
-  }
-  for(const side of [-1,1]){
-    c.strokeStyle='#deb8e2';c.lineWidth=3;c.beginPath();
-    c.moveTo(vanX+side*5,vanY);c.lineTo(vanX+side*132,H);c.stroke();
-  }
-  // Successive station gantries approach along the rails.
-  for(let i=0;i<5;i++){
-    const depth=limited?(i+.5)/5:((i/5+t*.64)%1);
-    const width=12+182*depth**2, height=8+75*depth**2;
-    const roof=vanY-height;
-    c.lineWidth=1+3*depth;
-    c.strokeStyle=i%2?'#bd8caa':'#83b5bd';
-    c.beginPath();c.moveTo(vanX-width,vanY+height);c.lineTo(vanX-width,roof);
-    c.lineTo(vanX+width,roof);c.lineTo(vanX+width,vanY+height);c.stroke();
-    c.fillStyle=t>.55?'#88f8c7':'#ffcc83';
-    c.fillRect(vanX+width-5,roof+2,4,3);
-  }
+  drawReachBackdrop('gate');
+  const vanX=280,vanY=111;
   const near=limited ? 1 : Math.min(1,t*1.6);
-  const gap=Math.max(0,5+drive*95);
+  const gap=Math.max(0,5+drive*95)+(1-t)*110;
   for(const side of [-1,1]){
     c.save();c.translate(vanX+side*gap,vanY);c.scale(side*near,near);
     const plate=c.createLinearGradient(0,0,100,0);
     plate.addColorStop(0,'#ffe3aa');plate.addColorStop(.05,'#725578');plate.addColorStop(.23,'#372940');plate.addColorStop(1,'#151322');
-    c.fillStyle=plate;c.fillRect(0,-66,102,132);
-    c.strokeStyle='#c49a96';c.lineWidth=3;c.strokeRect(8,-58,85,116);
+    c.fillStyle=plate;c.fillRect(0,-54,60,108);
+    for(let i=0;i<5;i++){
+      c.fillStyle='#736375';c.fillRect(11+i*8,-48,2,96);
+    }
+    c.strokeStyle='#c49a96';c.lineWidth=3;c.strokeRect(6,-50,50,100);
     c.fillStyle=drive<0?'#ef746a':'#ffd08d';c.fillRect(2,-46,3,92);
     c.restore();
   }
 }
 function bridgeScene(t,limited,drive=0){
-  c.drawImage(bg,0,0);
-  c.fillStyle='#081829ed';c.fillRect(0,116,W,H-116);
+  drawReachBackdrop('bridge');
   let lift=.76-.66*Math.min(1,t/.86);
   if(limited)lift=t<.60 ? .62 : .22;
   lift=Math.max(0,lift*(1-drive)-Math.min(0,drive)*.36);
@@ -898,16 +899,12 @@ function bridgeScene(t,limited,drive=0){
       c.lineTo(280+i*8,109+Math.abs(i)*4);c.stroke();
     }
   }
-  for(let i=0;i<18;i++){
-    const x=54+i*29,y=159+(i*13)%38;
-    c.fillStyle=i%3?'#203953':'#816843';c.fillRect(x,y,9+i%6,2);
-  }
 }
 function blackoutScene(t,limited,drive=0){
-  c.drawImage(bg,0,0);
+  drawReachBackdrop('blackout');
   const approach=limited?(t<.50 ? .1 : .76):Math.max(0,(t-.25)/.75);
   const light=Math.max(.025,approach*(1+Math.min(0,drive)));
-  c.fillStyle='rgba(4,6,16,'+Math.min(.99,.96-.22*light-.62*Math.max(0,drive))+')';c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(4,6,16,'+Math.min(.96,.54-.20*light-.33*Math.max(0,drive)-.37*Math.min(0,drive))+')';c.fillRect(0,0,W,H);
   for(const side of [-1,1]){
     const lampX=280+side*(10+light*28),y=107+light*9;
     for(let i=0;i<5;i++){
@@ -926,13 +923,20 @@ const reachScenes={
   bridge:{strain:'継ぎ目が跳ねる',pass:'全線開通',fail:'接続届かず',title:'跳開橋リーチ',start:'鉄橋降下　◆　接続待ち',approach:'両岸のレールが接近',hold:'あと一継ぎ　◆　橋をつなげ',push:'レールを接続',draw:bridgeScene},
   blackout:{strain:'電圧が落ちる',pass:'全灯復旧',fail:'電源途絶',title:'消灯トンネル',start:'送電停止　◆　暗闇の先へ',approach:'前方に二つの灯り',hold:'非常電源　◆　復旧待ち',push:'電源を投入',draw:blackoutScene}
 };
+const clockDial=new Image();
+clockDial.src='./assets/reach/station-clock.webp';
 function stationClock(tick,progress){
   c.save();c.translate(97,97);c.scale(1.19,1.19);
   c.strokeStyle='#eea284';c.lineWidth=3;c.beginPath();
   c.arc(0,0,39,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);c.stroke();
-  c.fillStyle='#142237';c.strokeStyle='#fbd889';c.lineWidth=3;
-  c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.fill();c.stroke();
-  for(let i=0;i<12;i++){c.fillStyle='#efcc8e';c.fillRect(-1,-28,2,5);c.rotate(Math.PI/6)}
+  if(clockDial.naturalWidth){
+    c.drawImage(clockDial,-35,-35,70,70);
+  }else{
+    c.fillStyle='#142237';c.strokeStyle='#fbd889';c.lineWidth=3;
+    c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.fill();c.stroke();
+    for(let i=0;i<12;i++){c.fillStyle='#efcc8e';c.fillRect(-1,-28,2,5);c.rotate(Math.PI/6)}
+  }
+  c.strokeStyle='#fff0bf';c.lineWidth=2;
   c.beginPath();c.moveTo(-12,6);c.lineTo(0,0);c.stroke();
   c.rotate((tick-3)*Math.PI/6-(tick===3 ? .09 : 0));c.strokeStyle='#ff756f';c.beginPath();
   c.moveTo(0,4);c.lineTo(0,-25);c.stroke();c.restore();
@@ -959,6 +963,11 @@ async function waitForPush(prompt){
 async function specialReach(route){
   const cabinet=$('cabinet');
   const scene=reachScenes[route]||reachScenes.gate,limited=reduced();
+  const media=prepareReach(route,!limited);
+  if(!limited&&media.clip){
+    if(media.clip.currentTime>0)media.clip.currentTime=0;
+    media.clip.play().catch(()=>{});
+  }
   cabinet.dataset.sp=route||'gate';
   message(scene.start+'　◆　SP','reach');
   const start=performance.now(),duration=2800;
@@ -976,6 +985,8 @@ async function specialReach(route){
     }
     requestAnimationFrame(frame);
   });
+  media.clip?.pause();
+  scene.draw(1,limited);
   if(scene===reachScenes.gate)cabinet.classList.add('drop');
   tone(146,.33,'triangle',0,48);
   message(scene.hold,'hit');
@@ -1021,6 +1032,7 @@ function reelPosition(track,time){
   return start+(end-start)*travel/(coast+brake/2);
 }
 async function rollSymbols(p){
+  if(p.special)prepareReach(p.route,!reduced());
   const leftStop=p.reach?2150:900;
   const rightStop=p.reach?3350:1350;
   const middleStop=p.reach?8500:1750;
