@@ -136,7 +136,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style>
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -145,6 +145,7 @@
       <canvas id="scene" width="560" height="212" aria-label="夜景と3つの図柄"></canvas>
       <i class="rim-lamps" aria-hidden="true"></i>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
+      <div id="cutin" aria-hidden="true"><i></i></div>
       <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em></div>
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
@@ -382,7 +383,40 @@ function tone(freq,length=.1,kind='sine',delay=0,end=freq){
   }catch{}
 }
 const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-function banner(title,caption,amount='',style=''){const f=$('fx');f.className='fx';f.children[0].textContent=caption;f.children[1].textContent=title;f.children[2].textContent=amount;void f.offsetWidth;f.className='fx show '+style}
+const cutinMotifs={
+  signal:['0% 0%','#ff7367','#a5203b'],clock:['50% 0%','#a7dfff','#386ba0'],
+  gate:['100% 0%','#e1afff','#80529e'],bridge:['0% 50%','#ffb063','#ab452b'],
+  blackout:['50% 50%','#8af2ef','#296f7e'],switch:['100% 50%','#b3f098','#357963'],
+  express:['0% 100%','#9ae7ff','#2868ac'],gears:['50% 100%','#ffb8b3','#985268'],
+  award:['100% 100%','#ffde85','#a46010']
+};
+let cutinTimer=0;
+function playCutin(motif,duration=850,side=false){
+  const layer=$('cutin'),[cell,ink,edge]=cutinMotifs[motif]||cutinMotifs.gate;
+  if(side&&layer.classList.contains('active')&&!layer.hasAttribute('data-side'))return;
+  clearTimeout(cutinTimer);
+  layer.classList.remove('active');
+  layer.dataset.motif=motif;
+  layer.toggleAttribute('data-side',side);
+  layer.style.setProperty('--cell',cell);
+  layer.style.setProperty('--ink',ink);
+  layer.style.setProperty('--cue-time',duration+'ms');
+  if(!side){
+    $('fx').style.setProperty('--metal',ink);
+    $('fx').style.setProperty('--edge',edge);
+  }
+  void layer.offsetWidth;
+  layer.classList.add('active');
+  cutinTimer=setTimeout(()=>layer.classList.remove('active'),duration);
+}
+function banner(title,caption,amount='',style='',motif='award'){
+  playCutin(motif,1000);
+  tone(motif==='award'?196:132,.13,'triangle',0,54);
+  tone(motif==='gears'?1040:720,.10,'sine',.07,510);
+  const f=$('fx');f.className='fx';
+  f.children[0].textContent=caption;f.children[1].textContent=title;f.children[2].textContent=amount;
+  void f.offsetWidth;f.className='fx show '+style;
+}
 function message(txt,cls=''){$('message').textContent=txt;$('screen').className='screen '+cls+(s.rush?' rushing':'')}
 function spark(){if(reduced())return;let t=performance.now();function draw(now){particles=(now-t)/11;if(particles<67){paint();requestAnimationFrame(draw)}else{particles=0;paint()}}requestAnimationFrame(draw)}
 const field=$('field'), board=field.getContext('2d');
@@ -722,6 +756,7 @@ function fire(now){
   persist();render();tone(240,.07,'triangle',0,390);
 }
 function entrySignal(){
+  playCutin('signal',590,spinning);
   $('cabinet').classList.add('signal-on');
   clearTimeout(alertTimer);
   alertTimer=setTimeout(()=>$('cabinet').classList.remove('signal-on'),620);
@@ -965,6 +1000,7 @@ function stationClock(tick,progress){
 // The timed fallback and the PUSH button both advance the same saved spin.
 async function waitForPush(prompt){
   const cabinet=$('cabinet'),push=$('pushCap');
+  playCutin(cabinet.dataset.sp==='departure'?'switch':(cabinet.dataset.sp||'gate'),640,true);
   cabinet.classList.add('judging');
   tone(524,.12,'sine');
   message('PUSH　◆　'+prompt);
@@ -1078,6 +1114,7 @@ async function rollSymbols(p){
         const previous=time;
         time=Math.min(until,Math.max(from,from+now-started));
         if(p.express&&previous<900&&time>=900){
+          playCutin('express',640,true);
           if(p.wasRush){
             message(gold?'黄金特急　◆　追越予告':'追越予告　◆　特急接近','reach');
             tone(147,.48,'sawtooth',0,392);
@@ -1089,8 +1126,8 @@ async function rollSymbols(p){
           tone(392,.14,'triangle');
           if(p.reach){
             $('cabinet').classList.add('showtime');
-            if(p.wasRush)banner('追撃リーチ','◆　夜行特急 RUSH　◆','','reachcut railcut');
-            else banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut');
+            if(p.wasRush)banner('追撃リーチ','◆　夜行特急 RUSH　◆','','reachcut railcut','express');
+            else banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut','signal');
             message('左右停止　◆　中央に注目','reach');
             tone(588,.26,'triangle',.22);
           }
@@ -1103,7 +1140,7 @@ async function rollSymbols(p){
             message(['','第一信号　点灯','第二信号　◆　次が点けば…','第三信号　進路開通'][lamps],'reach');
             tone([0,494,622,740][lamps],.19,'triangle');
             if(lamps===3){
-              banner(gold?'黄金開通':(reachScenes[p.route]||reachScenes.gate).title,'◆　特別進路　◆','',gold?'reachcut goldcut':'reachcut redcut');
+              banner(gold?'黄金開通':(reachScenes[p.route]||reachScenes.gate).title,'◆　特別進路　◆','',gold?'reachcut goldcut':'reachcut redcut',p.route||'gate');
               tone(98,.35,'triangle',0,49);tone(988,.25,'sine',.17);
             }
           }
@@ -1114,6 +1151,7 @@ async function rollSymbols(p){
         if(clockLead&&time>=4350&&time<=6400){
           const tick=Math.min(3,Math.floor((time-4350)/530));
           if(tick!==clockTick){
+            if(tick===0)playCutin('clock',750,true);
             clockTick=tick;$('fx').className='fx';
             message(tick===3?'秒針が止まった…':'発車ベルまで　'+(3-tick),'reach');
             if(tick<3)tone(490+tick*60,.08,'triangle');
@@ -1121,7 +1159,7 @@ async function rollSymbols(p){
         }
         if(clockLead&&previous<6400&&time>=6400){
           if(p.special){
-            banner(scene.title,'◆　臨時便発車　◆','','reachcut goldcut');
+            banner(scene.title,'◆　臨時便発車　◆','','reachcut goldcut',p.route||'gate');
             tone(659,.30,'triangle');tone(988,.45,'sine',.16);
           }else{
             message('ベルは鳴らず　◆　中央図柄へ','reach');
@@ -1129,7 +1167,7 @@ async function rollSymbols(p){
           }
         }
         if(p.special&&(strongHold(p.color)||p.express)&&previous<6720&&time>=6720){
-          banner(gold?'金色の終着灯':'赤色の終着灯','◆　終着信号　◆','',gold?'reachcut goldcut':'reachcut redcut');
+          banner(gold?'金色の終着灯':'赤色の終着灯','◆　終着信号　◆','',gold?'reachcut goldcut':'reachcut redcut','signal');
           tone(523,.18,'triangle');tone(784,.28,'triangle',.1);
         }
         if(p.reach&&previous<7300&&time>=7300){
@@ -1174,6 +1212,7 @@ async function rollSymbols(p){
   await advance(middleStop);
   reelPositions=null;signalCount=0;
   if(p.special){
+    playCutin(p.route||'gate',600,true);
     message(p.win?scene.pass:scene.fail,p.win?'hit':'reach');
     tone(p.win?440:175,.38,'triangle',0,p.win?880:82);
     await animateDrive(scene,reduced(),p.win?1:-1);
@@ -1187,7 +1226,7 @@ function showMultiplier(part,index,baseBoost=false){
   const {name,factor,color,before,after}=part;
   const fx=$('fx'),mult=$('mult');
   fx.style.setProperty('--accent',color);
-  banner(mx(after),name+'　'+mx(factor),(baseBoost?'基礎倍率':'配当倍率')+'　'+mx(before)+' → '+mx(after),'multiplier');
+  banner(mx(after),name+'　'+mx(factor),(baseBoost?'基礎倍率':'配当倍率')+'　'+mx(before)+' → '+mx(after),'multiplier','gears');
   mult.dataset.bonus=mx(after);
   mult.textContent=mx(after);
   message(baseBoost?'次回から基礎倍率アップ':name+' 発動','hit');
@@ -1219,7 +1258,7 @@ function departureBoard(lamps,exit){
 async function departureChallenge(judge){
   const cabinet=$('cabinet');
   cabinet.dataset.sp='departure';
-  banner('出発許可チャレンジ','初当り　◆　RUSH突入判定','','reachcut railcut');
+  banner('出発許可チャレンジ','初当り　◆　RUSH突入判定','','reachcut railcut','switch');
   message('特急線への進路を確保せよ','reach');
   departureBoard(0);await rest(1150);
   $('fx').className='fx';
@@ -1248,14 +1287,14 @@ async function departureChallenge(judge){
     message(judge.revival?'臨時信号点灯　◆　特急線へ！':'特急線開通！','hit win');
     [392,494,659,988].forEach((hz,i)=>tone(hz,.28,'triangle',i*.11));
     await rest(700);
-    banner(judge.revival?'逆転 RUSH 突入':'RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち '+RUSH_SPINS+'回　・　配当 ×2','rushfx');
+    banner(judge.revival?'逆転 RUSH 突入':'RUSH 突入','▶▶　NIGHT EXPRESS　▶▶','右打ち '+RUSH_SPINS+'回　・　配当 ×2','rushfx','express');
     message('RUSH 突入　◆　右打ちへ','hit');await rest(1850);
     if(s.gear[2]){
       showMultiplier({name:suits[2].name,factor:value(2,s.gear[2]),color:suits[2].color,before:base,after:s.base},judge.bonusIndex,true);
       await rest(1350);
     }
   }else{
-    banner('普通線発車','出発許可チャレンジ','今回はRUSH突入なし','reachcut lockcut');
+    banner('普通線発車','出発許可チャレンジ','今回はRUSH突入なし','reachcut lockcut','switch');
     await rest(1250);
   }
   delete cabinet.dataset.sp;delete $('mult').dataset.bonus;
@@ -1277,7 +1316,7 @@ async function startSpin(p){
     notice=colorNames[p.color]+'保留　◆　'+(p.vib?'振動予告':'変動開始');
   }
   message(notice,p.vib?'shake reach':'');
-  if(p.vib){log('PULSE','変動開始時に振動予告。');tone(91,.52,'triangle',0,46)}
+  if(p.vib){playCutin('signal',660,true);log('PULSE','変動開始時に振動予告。');tone(91,.52,'triangle',0,46)}
   await rollSymbols(p);
   const result=settle(p);
   if(s.goalReached)render();
@@ -1301,7 +1340,7 @@ async function startSpin(p){
     if(p.wasRush){
       const title=p.rushLeft===1?'最終便で継続！':'RUSH 継続！';
       const caption=s.rushStreak+'連　◆　右打ち'+RUSH_SPINS+'回 再始動';
-      banner(title,caption,payout,'reachcut goldcut');
+      banner(title,caption,payout,'reachcut goldcut','express');
       tone(784,.34,'triangle',0,1047);
       if(s.rushStreak>1)tone(1319,.40,'sine',.25);
     }else banner('大 当 り','◆　CITY JACKPOT　◆',payout);
@@ -1315,7 +1354,7 @@ async function startSpin(p){
     await rest(1750);
   }else{
     if(result.endedRush){
-      banner('RUSH 終了','最終便 到着','左打ちに戻してください','reachcut lockcut');
+      banner('RUSH 終了','最終便 到着','左打ちに戻してください','reachcut lockcut','switch');
       message('左打ちへ');await rest(1200);
     }else{
       message(p.reach?'リーチはずれ':s.last);
