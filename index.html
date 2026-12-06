@@ -109,6 +109,9 @@
 .cabinet[data-sp] .screen:after{box-shadow:inset 5px 0 9px -4px var(--signal-light),inset -5px 0 9px -4px var(--signal-light);transition:box-shadow .45s}
 .cabinet[data-sp].judging .screen:after{box-shadow:inset 10px 0 18px -3px var(--signal-light),inset -10px 0 18px -3px var(--signal-light)}
 .cabinet[data-sp] .crown{color:var(--signal-light);text-shadow:0 0 10px var(--signal-light)}
+.goal-action{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 0 0;color:var(--mint);font-size:12px}
+.goal-action[hidden]{display:none}
+.goal-action button{min-height:44px;border:1px solid #468573;border-radius:5px;background:#163c32;color:#bcffe5;padding:6px 14px;font-weight:700}
 </style>
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
@@ -129,7 +132,7 @@
   <button id="pushCap" aria-label="中央のPUSHレバーを押す" disabled><span>PUSH</span></button>
   <button id="handle" aria-label="右の発射ハンドル、長押しで連射"><span>長押しで発射</span></button>
 </div>
-<div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div></section>
+<div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div><div class="goal-action" id="goalAction" hidden><span id="goalStatus"></span><button id="roundEnd" type="button"></button></div></section>
 <section class="logbox"><div class="loghead"><h2><i data-icon="activity"></i>プレイログ</h2><small class="micro">PLAY LOG</small></div><div class="logs" id="logs" aria-live="polite"></div></section></div>
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備ショップ</h2><span class="micro">ITEM SHOP</span></div><div class="panelbody"><div class="shopnote"><span>チケットで購入・強化</span><b id="ticketcount"></b></div><div class="items" id="items"></div></div></section><section class="panel goal"><div><label for="progress">ラウンド目標の達成率</label><b id="percent"></b></div><progress id="progress" max="100"></progress></section></aside></div>
 <footer><span>PACHI//BYTE &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
@@ -299,7 +302,7 @@ function paint(){
 
 paint();
 const suits=[{name:'予兆アンテナ',color:'#ff95b3',effect:'先バレ時の大当り配当',factor:2},{name:'振動コイル',color:'#81e5cf',effect:'振動予告時の大当り配当',factor:2.5},{name:'加速コア',color:'#ffc673',effect:'RUSH突入ごとに基礎倍率',factor:1.5}];
-const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,rushJudge:null,rushStreak:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null,stock:[],air:[],aim:"auto",goalReached:false});
+const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:[0,0,0],base:1,rush:0,rushJudge:null,rushStreak:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で最初の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'play',pending:null,stock:[],air:[],aim:"auto",goalReached:false,roundRewardPaid:false,endRequested:false});
 let s=fresh(),sound=true,busy=false,context;try{let saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.gear)&&Array.isArray(saved.logs))s={...fresh(),shots:saved.spin,...saved};sound=localStorage.getItem('pb-sound')!=='off'}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(s));$('saveStatus').textContent='自動セーブ済み'}catch{$('saveStatus').textContent='今回のプレイのみ保存'}}
 function log(tag,msg){s.logs.unshift({turn:s.spin,tag,msg});s.logs.length=Math.min(s.logs.length,50)}
@@ -312,10 +315,16 @@ function lamp(spin){
   const color=spin?.color??'white';
   return spin?'<span class="lamp lit" style="--bulb:'+bulbColors[color]+'" aria-label="'+colorNames[color]+'保留">'+colorNames[color]+'</span>':'<span class="lamp" aria-label="空き"></span>';
 }
-function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.turns,'回','#8bbbec']];
+function render(){const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','残り回転',s.goalReached&&s.phase==='play'?'∞':s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
-$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=$('mult').dataset.bonus||mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
-$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';$('shoot').disabled=s.phase!=='play'&&busy;$('handle').disabled=s.phase!=='play';
+$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=s.rush?'◆ RUSH 残り'+s.rush+'回':'● 通常モード';$('mult').textContent=$('mult').dataset.bonus||mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=s.goalReached?100:Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
+$('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';const locked=s.phase==='play'&&(s.endRequested||s.cash<shotCost(0));
+$('shoot').disabled=s.phase==='play'?locked:busy;$('handle').disabled=s.phase!=='play'||locked;
+const resume=canResumeOldClear();
+$('goalAction').hidden=!(s.phase==='play'&&s.goalReached)&&!resume;
+$('roundEnd').disabled=s.phase==='play'&&s.endRequested;
+$('goalStatus').textContent=s.endRequested?'受付終了・残りの演出を消化中':s.cash<shotCost(0)?'目標達成・発射資金が尽きました':'目標達成・続けて遊べます';
+$('roundEnd').textContent=resume?'クリア後の遊技を再開':s.round===5?'全クリアで遊技を終了':'このラウンドを終了';
 $('action').textContent=s.phase==='next'?'突破報酬を選ぶ':s.phase!=='play'?'もう一度遊ぶ':'長押しで連射';
 $('gateName').textContent=aimRight()?'右打ち・電チュー':'左打ち・ヘソ';
 $('aim').value=s.aim;
@@ -568,7 +577,7 @@ if(!p.reserved&&p.wasRush&&--s.rush===0)log('MODE','RUSH終了。通常モード
 if(p.win&&!p.wasRush){
   s.rushJudge={enter:!!p.enter,revival:!!p.enter&&Math.random()<.18,bonusIndex:parts.length};
 }
-if(s.cash>=s.goal){s.goalReached=true;stopFeed()}
+secureGoal();
 s.pending=null;persist();return {gain,rate,parts,base}}
 function showDialog(title,body,ok='閉じる'){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=body;$('dialogok').textContent=ok;if(!$('dialog').open)$('dialog').showModal()}
 const rewards = {
@@ -606,6 +615,8 @@ $('dialogbody').addEventListener('click',event=>{
   s.goal=Math.ceil((s.cash*1.58+500)/100)*100;
   s.offers=[];
   s.goalReached=false;
+  s.roundRewardPaid=false;
+  s.endRequested=false;
   s.phase='play';
   s.last='READY TO PLAY';
   hot=false;
@@ -641,7 +652,7 @@ function stopFeed(){
   $('cabinet').classList.remove('firing');
 }
 function canFire(){
-  return s.phase==='play'&&!s.goalReached&&s.turns>0&&s.cash>=shotCost()&&!$('dialog').open&&!document.hidden;
+  return s.phase==='play'&&!s.endRequested&&(s.goalReached||s.turns>0)&&s.cash>=shotCost()&&!$('dialog').open&&!document.hidden;
 }
 function makeFlight(ball){
   function route(open){
@@ -676,29 +687,53 @@ function land(flight){
   if(!flight.path.entered||(ball.right&&s.rush===0)){
     log('OUT','アウトに落下。');
     if(!spinning&&!s.stock.length){s.last='アウト　・　入賞なし';message(s.last)}
-  }else if(s.turns&&s.stock.length<maxStock){
+  }else if((s.goalReached||s.turns>0)&&s.stock.length<maxStock){
     autoFeed=false;
     const spin=drawSpin(ball.right,ball.bet);
     if(spin.wasRush)s.rush--;
     spin.reserved=true;
     s.stock.push(spin);
-    s.turns--;s.spin++;
+    if(s.turns>0)s.turns--;
+    s.spin++;
     log('IN',(ball.right?'電チュー':'ヘソ')+'入賞・'+colorNames[spin.color]+'保留');
     if(spin.ant){log('SIGNAL','入賞時に先バレ発生。');entrySignal()}
   }else{
     autoFeed=false;
-    log('IN',s.turns?'保留満杯・追加抽選なし。':'ラウンドの抽選受付終了。');
+    log('IN',s.turns||s.goalReached?'保留満杯・追加抽選なし。':'ラウンドの抽選受付終了。');
   }
   persist();pump();
 }
+// Older saves may have been advanced automatically, with their reward already paid.
+function canResumeOldClear(){
+  return (s.phase==='next'||s.phase==='clear')&&!s.endRequested;
+}
+function secureGoal(){
+  if(s.phase!=='play'||(!s.goalReached&&s.cash<s.goal))return;
+  s.goalReached=true;
+  if(s.roundRewardPaid)return;
+  s.roundRewardPaid=true;
+  if(s.round>s.bestClear){s.bestClear=s.round;log('UNLOCK','次の挑戦の初期チケット＋1枚。')}
+  s.tickets+=5;log('CLEAR','目標達成！ チケット＋5枚。好きなタイミングで終了できます。');
+}
+$('roundEnd').onclick=()=>{
+  if(canResumeOldClear()){
+    s.phase='play';s.goalReached=true;s.roundRewardPaid=true;
+    s.last='目標達成　◆　遊技再開';message(s.last);
+  }else{
+    if(s.phase!=='play'||!s.goalReached||s.endRequested)return;
+    s.endRequested=true;stopFeed();
+  }
+  pump();
+};
 function finishRound(){
-  if(s.phase!=='play'||s.pending||s.air.length||s.stock.length)return;
-  if(s.goalReached||s.cash>=s.goal){
-    if(s.round>s.bestClear){s.bestClear=s.round;log('UNLOCK','次の挑戦の初期チケット＋1枚。')}
-    s.tickets+=5;s.phase=s.round===5?'clear':'next';
-    log('CLEAR','目標達成！ チケット＋5枚。');
+  if(s.phase!=='play'||s.pending||s.rushJudge||s.air.length||s.stock.length)return;
+  secureGoal();
+  if(s.goalReached){
+    if(!s.endRequested)return;
+    s.phase=s.round===5?'clear':'next';
   }else if(!s.turns||s.cash<shotCost(0)){s.phase='over';log('END','今回の遊技は終了。')}
   if(s.phase!=='play'){stopFeed();message(s.phase==='over'?'遊技終了　◆　目標未達':s.phase==='clear'?'全ラウンド達成！':'ROUND CLEAR　◆　目標達成')}
+  if(s.phase==='next')offerRewards();
 }
 let spinning=false;
 function pump(){
@@ -766,7 +801,7 @@ function scheduleFeed(){
 }
 function wake(){if(!animation)animation=requestAnimationFrame(tick)}
 function beginHold(source){
-  if(held||s.phase!=='play'||$('dialog').open||document.hidden)return;
+  if(held||s.endRequested||s.phase!=='play'||$('dialog').open||document.hidden)return;
   held=source;holdStarted=performance.now();
   $('cabinet').classList.add('firing');
   scheduleFeed();
@@ -1185,6 +1220,7 @@ async function startSpin(p){
   if(p.vib){log('PULSE','変動開始時に振動予告。');tone(91,.52,'triangle',0,46)}
   await rollSymbols(p);
   const result=settle(p);
+  if(s.goalReached)render();
   if(p.win){
     if(p.wasRush)$('cabinet').dataset.service='hit';
     message(p.wasRush?'夜行特急　◆　大当り！':'図柄揃い　◆　大当り！','hit win');
@@ -1225,7 +1261,7 @@ async function startSpin(p){
 }
 $('items').addEventListener('click',e=>{let b=e.target.closest('[data-buy]');if(!b||b.disabled||busy)return;let i=Number(b.dataset.buy),lv=s.gear[i],cost=price(lv);if(lv>=3||s.tickets<cost||s.phase!=='play')return;s.tickets-=cost;s.gear[i]++;log('SHOP',suits[i].name+'を'+(lv?'強化':'装備')+'。Lv.'+s.gear[i]+' / チケット−'+cost+'枚');tone(660,.12,'sine');tone(880,.16,'sine',.1);persist();render()});
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
-$('audio').onclick=()=>{sound=!sound;if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。通常時の赤保留は約80%、金保留は約95%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りは入賞1回につき1/24、RUSH中は1/3。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。駅時計の秒針が止まったら発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHレバーで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
+$('audio').onclick=()=>{sound=!sound;if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}tone(550);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① 最初の装備を選ぶ</b><br>チケット5枚で装備を1つ購入できます。購入した装備はすべて自動で働きます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。通常時の赤保留は約80%、金保留は約95%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りは入賞1回につき1/24、RUSH中は1/3。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。駅時計の秒針が止まったら発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHレバーで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。RUSH突入後の3回転は当りやすく配当も2倍。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。達成後は残り回転の制限がなくなり、所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
 for(const button of fireButtons){
   let firedOnPress=false;
   button.addEventListener('pointerdown',event=>{
