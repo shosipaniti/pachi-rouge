@@ -133,7 +133,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=5"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=7"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -144,9 +144,14 @@
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="film" hidden aria-hidden="true"><img alt=""></div>
       <div id="departureSign" aria-hidden="true" hidden><small></small><strong></strong><b></b><span id="entryTicket"></span></div>
-      <div id="cutin" aria-hidden="true"><i></i></div>
+      <div id="cutin" aria-hidden="true"><i></i><video id="passingTrain" muted playsinline preload="none" hidden></video></div>
       <div class="route-lights" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="interlock"><i aria-hidden="true"></i><button id="screenPush" type="button" aria-label="液晶のPUSHを押す" disabled><img src="./assets/cutins/relay-push.webp" width="600" height="310" alt="" draggable="false"></button><i aria-hidden="true"></i></div>
+      <div class="interlock">
+        <img id="pushStill" alt="" draggable="false">
+        <video id="pushReady" muted playsinline preload="none" hidden></video>
+        <video id="pushStrike" muted playsinline preload="none" hidden></video>
+        <button id="screenPush" type="button" aria-label="液晶のPUSHを押す" disabled></button>
+      </div>
       <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em><span id="stTicket"></span></div>
       <div class="screenmsg" aria-live="polite"><strong id="message">READY TO PLAY</strong></div>
     </div>
@@ -156,7 +161,7 @@
   </div>
   <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong>保留</strong><span id="lamps" class="lamps"></span></div>
   <span class="pilotlamp" aria-hidden="true"></span>
-  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-push.webp" width="600" height="310" alt="" draggable="false"></button>
+  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp" alt="" draggable="false"></button>
   <button id="handle" aria-label="右の発射ハンドル、長押しで連射"><span>長押しで発射</span></button>
 </div>
 <div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div><div class="goal-action" id="goalAction" hidden><span id="goalStatus"></span><button id="openDraft" type="button" hidden>装備を選ぶ</button><button id="roundEnd" type="button"></button></div></section>
@@ -235,26 +240,6 @@ function symbol(value,x,y,hot,alpha){
   }
   c.globalAlpha=alpha;
   c.drawImage(symbolCache.get(key),Math.round(x-15),Math.round(y-8));
-}
-// Side view of the night express, drawn over the skyline before the reels lock.
-function passingExpress(time,gold,limited){
-  const travel=limited ? 0.56 : Math.min(1,(time-900)/1250);
-  c.save();
-  c.translate(-255+travel*850,144);
-  c.transform(1,-.08,0,1,0,0);
-  const stripe=gold?'#ffc847':'#f54358';
-  for(let car=0;car<3;car++){
-    const x=car*77, nose=car===2?18:0;
-    c.fillStyle='#12132b';c.strokeStyle=stripe;c.lineWidth=2;
-    c.beginPath();c.moveTo(x,0);c.lineTo(x+60,0);
-    c.lineTo(x+71+nose,12);c.lineTo(x+74+nose,23);c.lineTo(x,23);
-    c.closePath();c.fill();c.stroke();
-    c.fillStyle='#fff3ba';
-    for(let w=0;w<5;w++)c.fillRect(x+5+w*12,4,8,7);
-    c.fillStyle=stripe;c.fillRect(x+2,15,68+nose,4);
-  }
-  c.fillStyle='#fff5b8';c.fillRect(237,12,7,3);
-  c.restore();
 }
 // Tunnel lights stream past the sides, leaving all three reel lanes visible.
 function rushTunnel(time,last,limited){
@@ -503,6 +488,14 @@ function playCutin(motif,duration=850,side=false){
   const layer=$('cutin'),[cell,ink,edge]=cutinMotifs[motif]||cutinMotifs.gate;
   if(side&&layer.classList.contains('active')&&!layer.hasAttribute('data-side'))return;
   clearTimeout(cutinTimer);
+  const train=$('passingTrain');
+  train.pause();train.hidden=true;
+  if(motif==='express'&&!reduced()){
+    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4';
+    train.currentTime=0;
+    train.onplaying=()=>{train.hidden=false};
+    train.play().catch(()=>{});
+  }else train.onplaying=null;
   layer.classList.remove('active');
   layer.dataset.motif=motif;
   layer.toggleAttribute('data-side',side);
@@ -515,7 +508,10 @@ function playCutin(motif,duration=850,side=false){
   }
   void layer.offsetWidth;
   layer.classList.add('active');
-  cutinTimer=setTimeout(()=>layer.classList.remove('active'),duration);
+  cutinTimer=setTimeout(()=>{
+    layer.classList.remove('active');
+    train.onplaying=null;train.pause();train.hidden=true;
+  },duration);
 }
 function banner(title,caption,amount='',style='',motif='award'){
   if(!style.includes('film-title'))playCutin(motif,1000);
@@ -1034,8 +1030,9 @@ function release(source){
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const endFrame=path+'.webp',limited=reduced();
-  const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp':path+'-open.webp';
+  const version=['express-launch','express-renew','express-terminus'].includes(shot)?'?v=2':'';
+  const endFrame=path+'.webp'+version,limited=reduced();
+  const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp':path+'-open.webp'+version;
   still.src=limited?endFrame:startFrame;
   layer.dataset.shot=shot;
   layer.hidden=false;
@@ -1074,7 +1071,7 @@ function playFilm(shot,duration,onCue){
     };
     video.onended=finish;
     video.onerror=()=>{video.hidden=true;still.src=endFrame};
-    layer.append(video);video.src=path+'.mp4';
+    layer.append(video);video.src=path+'.mp4'+version;
     video.play().catch(()=>{
       if(finished||video.muted)return;
       video.muted=true;video.play().catch(()=>{});
@@ -1105,10 +1102,42 @@ function stationClock(tick,progress){
   c.rotate((tick-3)*Math.PI/6-(tick===3 ? .09 : 0));c.strokeStyle='#ff756f';c.beginPath();
   c.moveTo(0,4);c.lineTo(0,-25);c.stroke();c.restore();
 }
+const pushShots={
+  ready:{video:$('pushReady'),film:'push-ready',cap:'relay-arm'},
+  strike:{video:$('pushStrike'),film:'push-strike',cap:'relay-click'}
+};
+function preparePush(){
+  for(const shot of Object.values(pushShots)){
+    const video=shot.video;
+    if(!reduced()&&!video.hasAttribute('src')){
+      video.preload='auto';
+      video.src='./assets/films/'+shot.film+'.mp4';
+    }
+  }
+}
+function stopPushFilm(){
+  for(const {video} of Object.values(pushShots)){
+    video.onplaying=video.onerror=null;
+    video.pause();
+    video.hidden=true;
+  }
+}
+function showPushShot(phase){
+  stopPushFilm();
+  const {video,film,cap}=pushShots[phase],limited=reduced();
+  $('pushStill').src='./assets/films/'+film+'.webp';
+  $('pushCap').firstElementChild.src='./assets/cutins/'+(limited?(phase==='strike'?'relay-pressed':'relay-rest'):cap)+'.webp';
+  if(limited)return;
+  video.currentTime=0;
+  video.onplaying=()=>{video.hidden=false};
+  video.onerror=()=>{video.hidden=true};
+  video.play().catch(()=>{});
+}
 // The timed fallback and the PUSH button both advance the same saved spin.
 async function waitForPush(prompt){
   const cabinet=$('cabinet'),push=$('pushCap'),screenPush=$('screenPush');
-  playCutin(cabinet.dataset.sp==='departure'?'switch':(cabinet.dataset.sp||'gate'),640,true);
+  preparePush();
+  showPushShot('ready');
   cabinet.classList.add('judging');
   tone(524,.12,'sine');
   message('PUSH　◆　'+prompt);
@@ -1126,12 +1155,16 @@ async function waitForPush(prompt){
   });
   push.disabled=screenPush.disabled=true;
   cabinet.classList.replace('judging','latched');
+  showPushShot('strike');
   tone(124,.11,'triangle',0,48);
   tone(625,.07,'sine',.065,270);
-  await rest(280);
+  await rest(reduced()?280:850);
+  stopPushFilm();
+  $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp';
   cabinet.classList.remove('latched');
 }
 async function specialReach(route){
+  preparePush();
   const cabinet=$('cabinet');
   const scene=reachScenes[route]||reachScenes.gate;
   route=reachScenes[route]?route:'gate';
@@ -1188,7 +1221,7 @@ async function rollSymbols(p){
         const previous=time;
         time=Math.min(until,Math.max(from,from+now-started));
         if(p.express&&previous<900&&time>=900){
-          playCutin('express',640,true);
+          playCutin('express',1250);
           if(p.wasRush){
             message(gold?'黄金特急　◆　追越予告':'追越予告　◆　特急接近','reach');
             tone(147,.48,'sawtooth',0,392);
@@ -1268,7 +1301,6 @@ async function rollSymbols(p){
           paint();
           if(p.wasRush)rushTunnel(time,p.rushLeft===1,limited);
           if(clockTick>=0&&time<6400)stationClock(clockTick,Math.min(.98,(time-4350)/1680));
-          if(p.express&&time>=900&&time<2150)passingExpress(time,gold,limited);
           if(p.reach&&time>=7300&&time<middleStop)frameMiddle((time-7300)/(middleStop-7300),limited);
         }
         if(time===until)resolve();else requestAnimationFrame(frame);
@@ -1322,6 +1354,7 @@ function departureSign(phase,label,title,direction){
   message(title+'　◆　'+direction,phase==='express'?'hit':'reach');
 }
 async function departureChallenge(judge){
+  preparePush();
   const cabinet=$('cabinet');
   cabinet.dataset.sp='departure';
   departureSign('standby','初当り後の出発信号','RUSH 突入判定','信号待ち');
