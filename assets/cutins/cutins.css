@@ -69,9 +69,10 @@
 @keyframes film-caption{from{opacity:0;transform:translate(-4%,-50%)}to{opacity:1;transform:translate(0,-50%)}}
 .screen:has(#fx.show.film-title) :is(.overlay,.screenmsg){opacity:0}
 
-.shop-tabs{display:flex;gap:5px;margin-block:8px}
-.shop-tabs button{flex:1;padding:7px 5px;border:1px solid #595063;border-radius:4px;background:#18171f;color:#c8bfd1}
-.shop-tabs button[aria-pressed="true"]{background:#393045;border-color:#bba1d2;color:#fff}
+.draft-card{width:100%;padding:10px 12px;border-left:3px solid var(--item-color)}
+.draft-card small{font-size:11px;color:var(--item-color)}
+.draft-card b{font-size:13px;color:#ffdc9e;display:flex;align-items:center;gap:4px}
+.draft-card:disabled{opacity:.6}
 #rushRates{font-size:12px;line-height:1.5;color:#dfd2eb;margin:7px 0 12px}
 .item .sprite .ico{width:55%;height:55%;color:var(--c)}
 #departureSign{--aspect:#ffcc78;position:absolute;z-index:3;left:3%;right:3%;bottom:10%;padding:2.3% 4%;color:white;text-align:left;border-left:4px solid var(--aspect);background:linear-gradient(95deg,#0d1521f5,#121826dc 57%,#10192536);pointer-events:none}
