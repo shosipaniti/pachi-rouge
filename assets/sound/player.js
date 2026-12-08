@@ -2,8 +2,8 @@
 // position between consecutive spins, so short misses don't repeat the intro.
 function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
-  const reach = 'reach-pulse-140', counter = 'reach-tension-140', beat = 60 / 140;
-  const themes = ['spin-normal-140', reach, counter, 'spin-rush'];
+  const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
+  const themes = ['spin-normal-rock', reach, counter, 'spin-rush'];
   const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui'];
   let engine, desired = null, music = null, intensity = 0;
@@ -11,7 +11,7 @@ function createRailSound(getEngine, enabled) {
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3?v=6').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=7').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
@@ -60,8 +60,7 @@ function createRailSound(getEngine, enabled) {
     const now = engine.context.currentTime;
     let offset = offsets.get(name) || 0;
     if (name === reach && music) {
-      const oldBeat = music.name === 'spin-rush' ? 60 / 160 : beat;
-      offset = (position(music, now) / oldBeat % 4) * beat;
+      offset = position(music, now) % (4 * beat);
     }
     halt(.15);
     const base = loop(buffer, name === 'spin-rush' ? .40 : .31, now, offset);
