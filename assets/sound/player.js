@@ -4,13 +4,14 @@ function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
   const reach = 'reach-pulse-140', counter = 'reach-tension-140', beat = 60 / 140;
   const themes = ['spin-normal-140', reach, counter, 'spin-rush'];
-  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release'];
+  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
+    'stop', 'step', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui'];
   let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3?v=4').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=6').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
@@ -97,18 +98,18 @@ function createRailSound(getEngine, enabled) {
     if (!engine || !enabled() || document.hidden) return;
     const buffer = samples.get(name);
     if (!buffer || !audible()) {
-      // Give a cold first shot an immediate mechanical attack during audio unlock.
+      // Give a cold first shot an immediate cue during audio unlock.
       if (name === 'launch') {
         const {context, bus} = engine, now = context.currentTime;
-        const spring = context.createOscillator(), hit = context.createGain();
-        spring.type = 'sine';
-        spring.frequency.setValueAtTime(170, now);
-        spring.frequency.exponentialRampToValueAtTime(90, now + .028);
+        const sweep = context.createOscillator(), hit = context.createGain();
+        sweep.type = 'sine';
+        sweep.frequency.setValueAtTime(230, now);
+        sweep.frequency.exponentialRampToValueAtTime(450, now + .032);
         hit.gain.setValueAtTime(.13, now);
         hit.gain.exponentialRampToValueAtTime(.0001, now + .052);
-        spring.connect(hit).connect(bus);
-        spring.onended = () => { spring.disconnect(); hit.disconnect(); };
-        spring.start(now); spring.stop(now + .055);
+        sweep.connect(hit).connect(bus);
+        sweep.onended = () => { sweep.disconnect(); hit.disconnect(); };
+        sweep.start(now); sweep.stop(now + .055);
       }
       return;
     }
