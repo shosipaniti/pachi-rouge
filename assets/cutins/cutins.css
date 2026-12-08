@@ -44,7 +44,7 @@
 /* Different movements belong to the mechanisms pictured in the original plates. */
 #cutin[data-motif="blackout"].active{animation:cut-exposure var(--cue-time) linear both,tunnel-iris var(--cue-time) ease-out both}
 #cutin[data-motif="express"] i,#passingTrain{position:absolute;inset:0;width:100%;height:100%;transform:none;animation:none}
-#cutin[data-motif="express"] i{background:url(../films/express-pass.webp) center/cover}
+#cutin[data-motif="express"] i{background:url(../films/express-pass.webp?v=3) center/cover}
 #passingTrain{object-fit:cover}
 #cutin[data-motif="express"]:before,#cutin[data-motif="express"]:after{display:none}
 #cutin[data-motif="clock"] i{animation:clock-index var(--cue-time) steps(3,end) both}
