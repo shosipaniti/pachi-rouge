@@ -132,7 +132,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=8"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=9"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -140,6 +140,7 @@
   <div class="screen" id="screen">
       <canvas id="scene" width="560" height="212" aria-label="夜景と3つの図柄"></canvas>
       <i class="rim-lamps" aria-hidden="true"></i>
+      <i class="reel-clamps" aria-hidden="true"></i>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="film" hidden aria-hidden="true"><img alt=""></div>
       <div id="departureSign" aria-hidden="true" hidden><small></small><strong></strong><b></b><span id="entryTicket"></span></div>
@@ -168,7 +169,7 @@
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備ショップ</h2><span class="micro">ITEM SHOP</span></div><div class="panelbody"><div class="shopnote"><span>出発前・クリア時に装備を1つ購入</span><b id="ticketcount"></b></div><div id="draftCards"></div><p class="effect" id="reliefStatus" hidden></p><p id="rushRates"></p><div class="items" id="items"></div></div></section><section class="panel goal"><div><label for="progress">ラウンド目標の達成率</label><b id="percent"></b></div><progress id="progress" max="100"></progress></section></aside></div>
 <footer><span>PACHI//BYTE &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
 <dialog id="dialog"><h2 id="dialogtitle"></h2><div id="dialogbody"></div><button class="minor" id="dialogok">閉じる</button></dialog>
-<script src="./assets/sound/player.js?v=4"></script>
+<script src="./assets/sound/player.js?v=5"></script>
 <script>
 const $=id=>document.getElementById(id), paths={
  money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/>', target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 7v2m0 2v2m0 2v2"/>',repeat:'<path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/>',shop:'<path d="M3 9l2-5h14l2 5M4 10v10h16V10M3 9q2 5 5 0 2 5 5 0 2 5 5 0 2 3 3 0M8 20v-6h5v6"/>',activity:'<path d="M2 12h5l3-7 4 14 3-8h5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 2v.3"/>',launch:'<path fill="currentColor" stroke="none" d="m4 3 17 9L4 21l3-9z"/>',sound:'<path d="M3 10h4l5-5v14l-5-5H3zM16 8q5 4 0 8m3-11q8 7 0 14"/>',mute:'<path d="M3 10h4l5-5v14l-5-5H3zM16 9l5 6m0-6-5 6"/>'};
@@ -530,7 +531,7 @@ function playCutin(motif,duration=850,side=false){
   const train=$('passingTrain');
   train.pause();train.hidden=true;
   if(motif==='express'&&!reduced()){
-    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=4';
+    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=5';
     train.volume=.43;train.muted=!sound||document.hidden;
     train.currentTime=0;
     train.onplaying=()=>{train.hidden=false};
@@ -1079,7 +1080,7 @@ function release(source){
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const version='?v=4';
+  const version='?v=5';
   const endFrame=path+'.webp'+version,limited=reduced();
   const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
   still.src=limited?endFrame:startFrame;
@@ -1160,7 +1161,7 @@ function preparePush(){
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src='./assets/films/'+shot.film+'.mp4?v=4';
+      video.src='./assets/films/'+shot.film+'.mp4?v=5';
     }
   }
 }
@@ -1174,7 +1175,7 @@ function stopPushFilm(){
 function showPushShot(phase){
   stopPushFilm();
   const {video,film,cap}=pushShots[phase],limited=reduced();
-  $('pushStill').src='./assets/films/'+film+'.webp?v=3';
+  $('pushStill').src='./assets/films/'+film+'.webp?v=5';
   $('pushCap').firstElementChild.src='./assets/cutins/'+(limited?(phase==='strike'?'relay-pressed':'relay-rest'):cap)+'.webp?v=3';
   if(limited)return;
   video.volume=.65;video.muted=!sound||document.hidden;
@@ -1189,10 +1190,11 @@ function showPushShot(phase){
 async function waitForPush(prompt){
   const cabinet=$('cabinet'),push=$('pushCap'),screenPush=$('screenPush');
   preparePush();
+  reachIntensity('push',.05);
   showPushShot('ready');
   cabinet.classList.add('judging');
   if(reduced())tone(524,.12,'sine');
-  message('PUSH　◆　'+prompt);
+  message('PUSHを押せ！　'+prompt);
   push.disabled=screenPush.disabled=false;
   await new Promise(resolve=>{
     const finish=()=>{
@@ -1207,12 +1209,21 @@ async function waitForPush(prompt){
   });
   push.disabled=screenPush.disabled=true;
   cabinet.classList.replace('judging','latched');
+  reachIntensity('strike',1);
   showPushShot('strike');
   if(reduced())railSound.cue('relay',.75);
   await rest(reduced()?280:850);
   stopPushFilm();
   $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=3';
   cabinet.classList.remove('latched');
+}
+function reachIntensity(stage, level){
+  $('cabinet').dataset.buildup=stage;
+  railSound.tension(level);
+}
+function endReachMusic(){
+  delete $('cabinet').dataset.buildup;
+  railSound.theme(null);
 }
 async function specialReach(route){
   preparePush();
@@ -1284,22 +1295,24 @@ async function rollSymbols(p){
         if(previous<rightStop&&time>=rightStop){
           tone(392,.14,'triangle');
           if(p.reach){
-            railSound.theme('spin-reach');
+            railSound.theme('reach-pulse-140');
+            reachIntensity('lock',.16);
             $('cabinet').classList.add('showtime');
             if(p.wasRush)banner('追撃リーチ','◆　夜行特急 RUSH　◆','','reachcut railcut','express');
             else banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut','signal');
             message('左右停止　◆　中央に注目','reach');
-            tone(588,.26,'triangle',.22);
+            tone(554,.18,'sine',.11,740);
           }
         }
         if(p.reach&&!clockLead&&time>=4350){
           const lamps=time<4940?1:(time<5730||!p.special?2:3);
           if(lamps!==signalCount){
             signalCount=lamps;
+            reachIntensity('signal'+lamps,[0,.32,.53,.82][lamps]);
             $('screen').dataset.signalStep=lamps;
             $('fx').className='fx';
             message(['','第一信号　点灯','第二信号　◆　次が点けば…','第三信号　進路開通'][lamps],'reach');
-            tone([0,494,622,740][lamps],.19,'triangle');
+            tone([0,370,466,554][lamps],.19,'triangle');
             if(lamps===3){
               banner(gold?'黄金開通':(reachScenes[p.route]||reachScenes.gate).title,'◆　特別進路　◆','',gold?'reachcut goldcut':'reachcut redcut',p.route||'gate');
               tone(98,.35,'triangle',0,49);tone(988,.25,'sine',.17);
@@ -1313,7 +1326,8 @@ async function rollSymbols(p){
           const tick=Math.min(3,Math.floor((time-4350)/530));
           if(tick!==clockTick){
             if(tick===0)playCutin('clock',750,true);
-            clockTick=tick;$('fx').className='fx';
+            clockTick=tick;
+            reachIntensity('signal'+tick,.24+tick*.18);$('fx').className='fx';
             message(tick===3?'秒針が止まった…':'発車ベルまで　'+(3-tick),'reach');
             if(tick<3)tone(490+tick*60,.08,'triangle');
           }
@@ -1334,10 +1348,7 @@ async function rollSymbols(p){
         if(p.reach&&previous<7300&&time>=7300){
           $('fx').className='fx';
           message('最終停車　◆　中央図柄に注目','reach');
-          for(const beat of [0,.31,.54,.70,.82]){
-            tone(145,.11,'sine',beat,46);
-            tone(920,.045,'triangle',beat+.055,320);
-          }
+          reachIntensity('final',.94);
         }
         if(nearMiss&&previous<7860&&time>=7860)tone(460,.29,'triangle',0,112);
         reelPositions=tracks.map((track,lane)=>{
@@ -1366,25 +1377,28 @@ async function rollSymbols(p){
     await advance(6400);
     if(clockLead)await rest(820);
     $('fx').className='fx';
-    railSound.theme(null);
+    reachIntensity('sp',1);
     await specialReach(p.route);
-    railSound.theme('spin-reach');
+    reachIntensity('final',.82);
     message('中央図柄に注目','reach');
   }
   await advance(middleStop);
-  railSound.theme(null);
+  if(p.reach){
+    railSound.resolveReach(p.win);
+    $('cabinet').dataset.buildup=p.win?'win':'miss';
+  }else railSound.theme(null);
   reelPositions=null;signalCount=0;
   delete $('screen').dataset.signalStep;
   if(p.special){
     message(p.win?scene.pass:scene.fail,p.win?'hit':'reach');
-    tone(p.win?440:175,.38,'triangle',0,p.win?880:82);
     await playFilm((reachScenes[p.route]?p.route:'gate')+(p.win?'-win':'-miss'),2000);
     hideFilm();
     delete $('cabinet').dataset.sp;
   }
   digits=[...p.result];hot=p.win;paint();
-  tone(p.win?660:198,.13,'triangle');
+  if(!p.reach)tone(p.win?660:198,.13,'triangle');
   await rest(p.reach?800:150);
+  if(p.reach&&!p.win)endReachMusic();
 }
 function showMultiplier(part,index,baseBoost=false){
   const {name,factor,color,before,after}=part;
@@ -1413,6 +1427,8 @@ async function departureChallenge(judge){
   preparePush();
   const cabinet=$('cabinet');
   cabinet.dataset.sp='departure';
+  railSound.theme('reach-pulse-140');
+  reachIntensity('sp',.68);
   departureSign('standby','初当り後の出発信号','RUSH 突入判定','信号待ち');
   await playFilm('express-signal',3500,()=>tone(294,.27,'sine',0,196));
   departureSign('push','出発信号','RUSH 突入判定','PUSHで判定');
@@ -1434,6 +1450,7 @@ async function departureChallenge(judge){
     log('RUSH',rushSpec().label+'RUSH突入！ 右打ち'+rushSpec().spins+'回、配当2倍。'+(s.gear[2]?'加速コア発動、基礎倍率 '+mx(s.base):''));
   }else log('MODE','出発許可チャレンジ終了。今回はRUSH突入なし。');
   s.rushJudge=null;persist();render();
+  endReachMusic();
   if(judge.enter){
     const spec=rushSpec();
     departureSign('express',spec.label+'券　／　継続率 '+continuation(spec.spins),judge.revival?'逆転 RUSH 突入':'RUSH 突入','右打ち開始 ▶　'+spec.spins+'回');
@@ -1484,15 +1501,17 @@ async function startSpin(p){
       $('rushRoute').textContent=rushSpec().label+'RUSH '+s.rushStreak+'連　ST再始動';
     }
     message(p.wasRush?'夜行特急　◆　大当り！':'図柄揃い　◆　大当り！','hit win');
-    const notes=p.wasRush?[392,523,659,784,1047,1319]:[392,494,659,784,988];
-    if(p.wasRush&&p.rushLeft===1){
-      tone(523,.65,'sine',.75);tone(784,.55,'sine',.94);
-    }
-    for(const beat of [0,.2,.4,.6])tone(165,.15,'sine',beat,48);
-    for(const hz of [523,659,784])tone(hz,.52,'triangle',.60);
-    notes.forEach((f,i)=>tone(f,.28,'triangle',i*.1));
+    const cabinet=$('cabinet');
+    cabinet.classList.add('jackpot-lit');
+    $('fx').className='fx';
     spark();
-    await rest(1150);
+    try{
+      await playFilm('jackpot-reveal',2250);
+    }finally{
+      cabinet.classList.remove('jackpot-lit');
+      hideFilm();
+      endReachMusic();
+    }
     const award=p.b*(p.award??4);
     const payout='基本配当　'+fmt(award)+' 円';
     if(p.wasRush){

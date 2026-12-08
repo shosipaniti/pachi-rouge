@@ -2,9 +2,10 @@
 // position between consecutive spins, so short misses don't repeat the intro.
 function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
-  const themes = ['spin-normal-140', 'spin-reach', 'spin-rush'];
-  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay'];
-  let engine, desired = null, music = null;
+  const reach = 'reach-pulse-140', counter = 'reach-tension-140', beat = 60 / 140;
+  const themes = ['spin-normal-140', reach, counter, 'spin-rush'];
+  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release'];
+  let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
@@ -23,33 +24,66 @@ function createRailSound(getEngine, enabled) {
   function audible() {
     return engine && enabled() && !document.hidden && engine.context.state === 'running';
   }
-  function halt() {
+  function position(track, when) {
+    return (track.offset + Math.max(0, when - track.start)) % track.source.buffer.duration;
+  }
+  function halt(fade = .06) {
     if (!music) return;
-    const {source, gain, start, offset, name} = music;
     const now = engine.context.currentTime;
-    offsets.set(name, (offset + now - start) % source.buffer.duration);
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setTargetAtTime(0, now, .015);
-    source.stop(now + .075);
+    offsets.set(music.name, position(music, now));
+    for (const {source, gain} of music.layers) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, fade / 4);
+      source.stop(now + fade);
+    }
     music = null;
   }
-  async function sync() {
-    if (music && (!audible() || music.name !== desired)) halt();
-    const name = desired;
-    if (!name || music || !audible()) return;
-    const buffer = await load(name);
-    if (!buffer || music || desired !== name || !audible()) return;
-    const {context, bus} = engine, now = context.currentTime;
+  function loop(buffer, volume, when, offset) {
+    const {context, bus} = engine;
     const source = context.createBufferSource(), gain = context.createGain();
-    const offset = offsets.get(name) || 0;
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(name === 'spin-rush' ? .40 : .31, now, .035);
+    gain.gain.setTargetAtTime(volume, when, .033);
     source.connect(gain).connect(bus);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
-    source.start(now, offset);
-    music = {name, source, gain, offset, start:now};
+    source.start(when, offset % buffer.duration);
+    return {source, gain};
+  }
+  async function sync() {
+    const name = desired;
+    if (!name || !audible()) { halt(name ? .06 : .22); return; }
+    if (music?.name === name) return;
+    const [buffer, extra] = await Promise.all([load(name), name === reach ? load(counter) : null]);
+    if (!buffer || desired !== name || music?.name === name || !audible()) return;
+    const now = engine.context.currentTime;
+    let offset = offsets.get(name) || 0;
+    if (name === reach && music) {
+      const oldBeat = music.name === 'spin-rush' ? 60 / 160 : beat;
+      offset = (position(music, now) / oldBeat % 4) * beat;
+    }
+    halt(.15);
+    const base = loop(buffer, name === 'spin-rush' ? .40 : .31, now, offset);
+    const layers = [base];
+    if (extra) layers.push(loop(extra, intensity * .35, now, offset));
+    music = {source:base.source, layers, offset, start:now, name};
+  }
+  function tension(value) {
+    intensity = value;
+    const layer = music?.layers[1];
+    if (layer) layer.gain.gain.setTargetAtTime(value * .35, engine.context.currentTime, .07);
+  }
+  function theme(name) {
+    if (desired !== name && name === reach) offsets.delete(reach);
+    desired = name;
+    sync();
+  }
+  function resolveReach(won) {
+    tension(0);
+    if (!audible() || music?.name !== reach) return;
+    const now = engine.context.currentTime, grid = beat / 4;
+    const delay = (grid - position(music, now) % grid) % grid;
+    cue(won ? 'reach-arrival' : 'reach-release', .72, 1, 0, delay);
   }
   function prepare() {
     if (!enabled()) return;
@@ -59,7 +93,7 @@ function createRailSound(getEngine, enabled) {
     for (const name of [...effects, ...themes]) load(name);
     sync();
   }
-  function cue(name, volume = .65, pitch = 1, pan = 0) {
+  function cue(name, volume = .65, pitch = 1, pan = 0, delay = 0) {
     if (!engine || !enabled() || document.hidden) return;
     const buffer = samples.get(name);
     if (!buffer || !audible()) {
@@ -86,7 +120,7 @@ function createRailSound(getEngine, enabled) {
     if (stereo) { stereo.pan.value = pan; gain.connect(stereo).connect(bus); }
     else gain.connect(bus);
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
-    source.start();
+    source.start(context.currentTime + delay);
   }
-  return {prepare, cue, sync, theme(name) {desired = name; sync();}};
+  return {prepare, cue, sync, theme, tension, resolveReach};
 }

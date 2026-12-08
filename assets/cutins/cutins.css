@@ -89,3 +89,34 @@
 .screen:has(#departureSign:not([hidden])) :is(.overlay,.screenmsg){opacity:0}
 @keyframes signal-reveal{from{transform:translateX(-6%);opacity:.2}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#departureSign[data-phase="express"]{animation:none}}
+
+/* The top two banks advance from amber to red as the signal relay closes. */
+.cabinet[data-buildup] .rim-lamps{z-index:2;--lens:#ffba62}
+.cabinet:is([data-buildup="signal2"],[data-buildup="final"]) .rim-lamps{--lens:#ff9053}
+.cabinet:is([data-buildup="signal3"],[data-buildup="sp"],[data-buildup="strike"]) .rim-lamps{--lens:#ff554f}
+.cabinet[data-buildup="push"] .rim-lamps{--lens:#e5a875;opacity:.65}
+.cabinet[data-buildup="win"] .rim-lamps{--lens:#ffe398}
+.cabinet[data-buildup="miss"] .rim-lamps{--lens:#8096ab;opacity:.55}
+@media(prefers-reduced-motion:no-preference){
+  .cabinet:is([data-buildup="sp"],[data-buildup="final"]) .rim-lamps{animation:relay-breathe .857143s ease-in-out infinite}
+  @keyframes relay-breathe{50%{filter:brightness(1.3)}}
+}
+.reel-clamps{display:none;position:absolute;inset:29% 9% 26%;pointer-events:none;z-index:2;overflow:hidden}
+[data-buildup="lock"] .reel-clamps{display:block}
+.reel-clamps:before,.reel-clamps:after{content:"";position:absolute;top:0;bottom:0;width:16%;border:3px solid #f7c184;border-right:0;clip-path:polygon(0 0,100% 0,87% 8%,21% 8%,13% 18%,13% 82%,21% 92%,87% 92%,100% 100%,0 100%);background:linear-gradient(90deg,#69282f,#e8a254 12%,#ffe4ad 16%,#46272c 26%,#b56940);opacity:.85}
+.reel-clamps:before{left:0}
+.reel-clamps:after{right:0;scale:-1 1}
+@media(prefers-reduced-motion:no-preference){
+  [data-buildup="lock"] .reel-clamps:before,[data-buildup="lock"] .reel-clamps:after{animation:reel-clamp .84s ease-out both}
+  @keyframes reel-clamp{from{transform:translateX(-90%);opacity:0}22%{transform:translateX(6%);opacity:1}32%,72%{transform:translateX(0);opacity:.92}to{opacity:0}}
+}
+.cabinet.jackpot-lit{box-shadow:inset 0 0 1.8cqw #ffb03a,0 0 2.5cqw #ffc96e9c,0 0 5cqw #ef534855}
+.jackpot-lit .overlay,.jackpot-lit .screenmsg{opacity:0}
+.jackpot-lit .rim-lamps{--lens:#fff19e;z-index:2}
+.jackpot-lit .crown{color:#fff6b8;text-shadow:0 1px 2px #65261f,0 0 1.6cqw #ffd155}
+@media(prefers-reduced-motion:no-preference){
+  .jackpot-lit .rim-lamps:before,.jackpot-lit .rim-lamps:after{
+    background:linear-gradient(105deg,transparent 32%,#fffad2 48%,transparent 61%) 115% 0 / 240% 100%, repeating-linear-gradient(90deg,#ffe29a 0 7px,#ab5925 8px 10px);
+    animation:jackpot-lamp-sweep .86s ease-in-out 2 both}
+  @keyframes jackpot-lamp-sweep{from{background-position:115% 0,0 0}to{background-position:-15% 0,0 0}}
+}
