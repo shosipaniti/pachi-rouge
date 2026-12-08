@@ -2,14 +2,14 @@
 // position between consecutive spins, so short misses don't repeat the intro.
 function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
-  const themes = ['spin-normal', 'spin-reach', 'spin-rush'];
-  const effects = ['launch', 'pin', 'pocket', 'drain', 'signal', 'relay'];
-  let engine, desired = null, music = null, lastPin = -1;
+  const themes = ['spin-normal-140', 'spin-reach', 'spin-rush'];
+  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay'];
+  let engine, desired = null, music = null;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=4').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
@@ -67,9 +67,9 @@ function createRailSound(getEngine, enabled) {
       if (name === 'launch') {
         const {context, bus} = engine, now = context.currentTime;
         const spring = context.createOscillator(), hit = context.createGain();
-        spring.type = 'triangle';
-        spring.frequency.setValueAtTime(1150, now);
-        spring.frequency.exponentialRampToValueAtTime(190, now + .028);
+        spring.type = 'sine';
+        spring.frequency.setValueAtTime(170, now);
+        spring.frequency.exponentialRampToValueAtTime(90, now + .028);
         hit.gain.setValueAtTime(.13, now);
         hit.gain.exponentialRampToValueAtTime(.0001, now + .052);
         spring.connect(hit).connect(bus);
@@ -78,11 +78,7 @@ function createRailSound(getEngine, enabled) {
       }
       return;
     }
-    const {context, bus} = engine, now = context.currentTime;
-    if (name === 'pin') {
-      if (now - lastPin < .036) return;
-      lastPin = now;
-    }
+    const {context, bus} = engine;
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer; source.playbackRate.value = pitch; gain.gain.value = volume;
     source.connect(gain);
