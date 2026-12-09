@@ -132,7 +132,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=14"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=15"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -150,6 +150,7 @@
         <img id="pushStill" alt="" draggable="false">
         <video id="pushReady" muted playsinline preload="none" hidden></video>
         <video id="pushStrike" muted playsinline preload="none" hidden></video>
+        <strong class="push-call" aria-hidden="true" data-title="押せ！"><span>押せ！</span></strong>
         <button id="screenPush" type="button" aria-label="液晶のPUSHを押す" disabled></button>
       </div>
       <div class="fx" id="fx" aria-hidden="true"><small></small><b></b><em></em><span id="stTicket"></span></div>
@@ -1192,7 +1193,7 @@ async function waitForPush(){
   showPushShot('ready');
   cabinet.classList.add('judging');
   if(reduced())railSound.cue('prompt',.72);
-  message('PUSH');
+  message('押せ！');
   for(const button of controls)button.disabled=false;
   await new Promise(resolve=>{
     const finish=()=>{
