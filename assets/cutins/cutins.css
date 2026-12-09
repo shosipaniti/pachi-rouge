@@ -191,3 +191,15 @@
     to{opacity:1;transform:translateY(0) scale(1)}
   }
 }
+
+#scene{image-rendering:auto}
+#departureSign:is([data-phase="match-express"],[data-phase="match-local"]){
+  top:3%;bottom:auto;padding:.7% 2.5%;left:50%;right:auto;transform:translateX(-50%);
+  width:max-content;text-align:center;
+  border-block:1px solid var(--aspect);border-inline:0;background:#0d1323e8;
+}
+#departureSign[data-phase="match-express"]{--aspect:#96fcff}
+#departureSign[data-phase="match-local"]{--aspect:#ffba91}
+#departureSign:is([data-phase="match-express"],[data-phase="match-local"]) :is(strong,b){
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
