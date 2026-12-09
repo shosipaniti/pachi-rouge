@@ -67,7 +67,7 @@
 .cabinet .reserve{position:absolute;top:57%;left:50%;transform:translateX(-50%);background:#10121cf5;border:1px solid #40394b;border-radius:4px;white-space:nowrap;gap:1.1cqw;padding:.5cqw 1.3cqw;pointer-events:none;line-height:1}
 .cabinet .reserve strong{font-size:clamp(8px,1.9cqw,11px);margin-right:0}
 .cabinet .lamp{width:clamp(10px,2.5cqw,14px);height:clamp(10px,2.5cqw,14px);font-size:clamp(8px,1.6cqw,10px)}
-.cabinet .lamps{gap:.8cqw}.cabinet .screenmsg{bottom:9%}
+.cabinet .lamps{display:grid;grid-template-columns:repeat(var(--hold-columns,4),max-content);gap:.65cqw}.cabinet .screenmsg{bottom:9%}
 @media(max-width:720px){
   .machine{display:flex;flex-direction:column}
   .control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0 0}
@@ -160,7 +160,7 @@
     <div id="relic" aria-hidden="true"><i></i><i></i><img src="./assets/reach/gate-crest.webp" width="840" height="280" alt=""></div>
     <div class="fieldwrap"><canvas id="field" width="560" height="700" aria-label="釘と入賞口を通る玉の軌道"></canvas></div>
   </div>
-  <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong>保留</strong><span id="lamps" class="lamps"></span></div>
+  <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong id="stockCount">保留</strong><span id="lamps" class="lamps"></span></div>
   <span class="pilotlamp" aria-hidden="true"></span>
   <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp?v=7" alt="" draggable="false"></button>
   <button id="handle" aria-label="右の発射ハンドル、長押しで連射"><span>長押しで発射</span></button>
@@ -352,7 +352,10 @@ const entryPct=(lv=s.gear[3])=>49+4*lv;
 const redPct=(lv=s.gear[4])=>rushTiers.red.weight+3*lv;
 const goldPct=(lv=s.gear[5])=>rushTiers.gold.weight+2*lv;
 const rushHit=(lv=s.gear[6])=>1/RUSH_ODDS+.004*lv;
-const starterCoil=10;
+const starterCoil=10, stockItem=11, parallelItem=12, payoutItem=13;
+const holdCapacity=(lv=s.gear[stockItem])=>4+4*lv;
+const parallelChance=(lv=s.gear[parallelItem])=>[0,.25,.50,1][lv];
+const jackpotBoost=(lv=s.gear[payoutItem])=>[1,1.30,1.60,2][lv];
 const reliefThreshold=8;
 const reliefOdds=[NORMAL_ODDS,15,13,11];
 function normalOdds(misses=s.normalMisses){
@@ -375,7 +378,10 @@ const suits=[
   {name:'増結乗車券',cost:7,color:'#c2a4ff',glyph:'repeat',effect:'次の突入・継続で追加する右打ち回数',amount:lv=>'＋'+lv+'回'},
   {name:'緋色の転写箔',cost:5,color:'#ff8b82',glyph:'activity',effect:'銀図柄を赤に染め、染めた図柄の大当り配当 ×'+inkPayout,amount:lv=>lv?silverDigits.slice(0,lv).join('・')+'番':'対象なし'},
   {name:'朱印の配当盤',cost:7,color:'#ffa79f',glyph:'money',effect:'赤図柄の大当り配当（転写した赤も対象）',amount:lv=>mx(redPayout(lv))},
-  {name:'始動ブースター',cost:4,color:'#84dafa',glyph:'target',effect:'通常時に8回連続で外した後の初当たり確率',amount:lv=>'1/'+reliefOdds[lv]}
+  {name:'始動ブースター',cost:4,color:'#84dafa',glyph:'target',effect:'通常時に8回連続で外した後の初当たり確率',amount:lv=>'1/'+reliefOdds[lv]},
+  {name:'多段保留庫',cost:3,color:'#8edcfe',glyph:'repeat',effect:'通常・RUSH共通の保留上限',amount:lv=>holdCapacity(lv)+'個'},
+  {name:'複線抽選器',cost:5,color:'#b8a1ff',glyph:'activity',effect:'1入賞で2回分まとめて抽選する確率',amount:lv=>Math.round(parallelChance(lv)*100)+'%'},
+  {name:'大当り増幅器',cost:5,color:'#ffd17c',glyph:'money',effect:'すべての大当り配当に掛かる倍率',amount:lv=>mx(jackpotBoost(lv))}
 ];
 const key='pachibyte-city-v1',bets=[25,50,100],fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0'),mx=n=>'×'+Number(n.toFixed(2)).toString(),fresh=(bestClear=0)=>({bestClear,offers:[],draft:null,cash:1000,tickets:5+bestClear,round:1,goal:1800,turns:20,bet:1,gear:suits.map(()=>0),base:1,rush:0,rushTier:'silver',rushJudge:null,rushStreak:0,normalMisses:0,spin:0,logs:[{turn:0,tag:'SYSTEM',msg:'遊技開始。チケット'+(5+bestClear)+'枚で出発前の装備を選べます。'}],shots:0,digits:[3,8,5],last:'READY TO PLAY',phase:'starter',pending:null,stock:[],air:[],aim:"auto",goalReached:false,roundRewardPaid:false,endRequested:false});
 let s=fresh(),sound=true,busy=false,context;
@@ -419,8 +425,11 @@ $('action').textContent=s.phase==='starter'?'出発前の装備を選ぶ':s.phas
 $('gateName').textContent=aimRight()?'右打ち・電チュー':'左打ち・ヘソ';
 $('aim').value=s.aim;
 $('currentLamp').innerHTML=lamp(s.pending);
-$('lamps').innerHTML=Array.from({length:maxStock},(_,i)=>lamp(s.stock[i])).join('');
-$('shotCount').textContent='発射 '+s.shots+' 球　／　入賞 '+s.spin+' 回';
+const capacity=holdCapacity(),lamps=$('lamps');
+$('stockCount').textContent='保留 '+s.stock.length+'/'+capacity;
+lamps.style.setProperty('--hold-columns',Math.min(8,capacity));
+lamps.innerHTML=Array.from({length:capacity},(_,i)=>lamp(s.stock[i])).join('');
+$('shotCount').textContent='発射 '+s.shots+' 球　／　抽選 '+s.spin+' 回';
 $('ballCost').textContent='1球 '+shotCost()+' 円';
 if(!flights.length)fieldFrame();
 renderShop();$('audio').innerHTML=icon(sound?'sound':'mute')+'<span>'+(sound?'ON':'OFF')+'</span>';$('audio').setAttribute('aria-pressed',sound);logs()}
@@ -428,6 +437,14 @@ function drawEquipment(){
   const starter=s.phase==='starter';
   const ids=starter?[starterCoil]:[];
   const pool=suits.map((_,i)=>i).filter(i=>s.gear[i]<3&&(!starter||(i!==starterCoil&&price(i)<=s.tickets)));
+  if(starter){
+    const newItems=pool.filter(id=>id>=stockItem);
+    if(newItems.length){
+      const featured=newItems[Math.floor(Math.random()*newItems.length)];
+      ids.push(featured);
+      pool.splice(pool.indexOf(featured),1);
+    }
+  }
   while(ids.length<3 && pool.length){
     ids.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   }
@@ -814,6 +831,7 @@ function settle(p){
   if(p.wasRush)multiply('RUSH',2,'#7af9ff');
   if(p.win&&p.ant&&s.gear[0])multiply(suits[0].name,value(0,s.gear[0]),suits[0].color);
   if(p.win&&p.vib&&s.gear[1])multiply(suits[1].name,value(1,s.gear[1]),suits[1].color);
+  if(p.win&&s.gear[payoutItem])multiply(suits[payoutItem].name,jackpotBoost(),suits[payoutItem].color);
   if(p.win&&symbolMetal(p.result[0],p.inkLevel??0)==='ruby'){
     if(silverDigits.includes(p.result[0]))multiply(suits[8].name,inkPayout,suits[8].color);
     if(s.gear[9])multiply(suits[9].name,redPayout(s.gear[9]),suits[9].color);
@@ -905,7 +923,7 @@ function shoot(){
   autoFeed=$('burst').checked;
   fire(performance.now());wake();scheduleFeed();
 }
-const cadence=600, maxStock=4;
+const cadence=600;
 const flights=[];
 let held=null, autoFeed=false, feedTimer=0, nextShot=0, animation=0, holdStarted=0, alertTimer;
 function stopFeed(){
@@ -948,26 +966,45 @@ function land(flight){
   const ball=flight.ball;
   s.air=s.air.filter(item=>item.id!==ball.id);
   const caught=flight.path.entered&&(!ball.right||s.rush>0);
-  if(caught)railSound.cue('pocket',.72,ball.right?1.12:1,ball.right ? .48 : 0);
-  if(!caught){
+  if(caught){
+    railSound.cue('pocket',.72,ball.right?1.12:1,ball.right ? .48 : 0);
+    autoFeed=false;
+    reserveEntry(ball);
+  }else{
     railSound.cue('drain',.37,.96+(ball.id%4)*.025);
     log('OUT','アウトに落下。');
     if(!spinning&&!s.stock.length){s.last='アウト　・　入賞なし';message(s.last)}
-  }else if((ball.right||s.goalReached||s.turns>0)&&s.stock.length<maxStock){
-    autoFeed=false;
-    const spin=drawSpin(ball.right,ball.bet);
-    if(spin.wasRush)s.rush--;
-    spin.reserved=true;
-    s.stock.push(spin);
-    if(!spin.wasRush&&s.turns>0)s.turns--;
-    s.spin++;
-    log('IN',(ball.right?'電チュー':'ヘソ')+'入賞・'+colorNames[spin.color]+'保留');
-    if(spin.ant){log('SIGNAL','入賞時に先バレ発生。');entrySignal()}
-  }else{
-    autoFeed=false;
-    log('IN',s.turns||s.goalReached?'保留満杯・追加抽選なし。':'ラウンドの抽選受付終了。');
   }
   persist();pump();
+}
+function reserveEntry(ball){
+  const capacity=holdCapacity();
+  const budget=ball.right?s.rush:(s.goalReached?capacity:s.turns);
+  const available=Math.min(capacity-s.stock.length,budget);
+  if(available<=0){
+    log('IN',budget>0?'保留満杯・追加抽選なし。':'ラウンドの抽選受付終了。');
+    return;
+  }
+  const chance=parallelChance();
+  const count=available>=2&&chance>0&&Math.random()<chance?2:1;
+  const spins=[];
+  for(let i=0;i<count;i++){
+    const spin=drawSpin(ball.right,ball.bet);
+    if(spin.wasRush)s.rush--;
+    else if(s.turns>0)s.turns--;
+    spin.reserved=true;
+    s.stock.push(spin);
+    spins.push(spin);
+    s.spin++;
+  }
+  const colors=spins.map(spin=>colorNames[spin.color]).join('・');
+  const entry=ball.right?'電チュー':'ヘソ';
+  log('IN',entry+'入賞・'+(count===2?'複線抽選 ◆ 保留＋2（'+colors+'）':colors+'保留'));
+  if(count===2)railSound.cue('pocket',.57,1.26,0,.12);
+  if(spins.some(spin=>spin.ant)){
+    log('SIGNAL','入賞時に先バレ発生。');
+    entrySignal();
+  }
 }
 // Older saves may have been advanced automatically, with their reward already paid.
 function canResumeOldClear(){
@@ -1561,7 +1598,7 @@ async function startSpin(p){
   $('fx').className='fx';render();
 }
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
-$('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① チケットで装備を選ぶ</b><br>出発前は始動ブースターとランダムな2つの装備から1つ購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。各ラウンドの目標を達成すると、最大3つの異なる装備が提示されます。チケットで購入できるのはそのうち1つ。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備は候補から外れます。購入を見送ってチケットを持ち越すこともできます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時に乗車券の色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。達成後は残り回転の制限がなくなり、所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
+$('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① チケットで装備を選ぶ</b><br>出発前は始動ブースター、保留・配当系の装備1つ、ランダムな装備1つから購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。各ラウンドの目標を達成すると、最大3つの異なる装備が提示されます。チケットで購入できるのはそのうち1つ。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備は候補から外れます。購入を見送ってチケットを持ち越すこともできます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の保留は通常4個で、多段保留庫を強化すると最大16個になります。複線抽選器は空き保留と残り回転に余裕がある入賞を1回から2回の抽選に増やし、抽選した回数だけ残り回転を使います。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時に乗車券の色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。達成後は残り回転の制限がなくなり、所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
 for(const button of fireButtons){
   let firedOnPress=false;
   button.addEventListener('pointerdown',event=>{
