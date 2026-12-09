@@ -3,15 +3,16 @@
 function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
   const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
-  const themes = ['spin-normal-rock', reach, counter, 'spin-rush'];
+  const jackpot = 'jackpot-rock';
+  const themes = ['spin-normal-rock', reach, counter, 'spin-rush', jackpot];
   const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
-    'stop', 'step', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui'];
+    'stop', 'step', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3?v=7').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=8').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
@@ -63,7 +64,7 @@ function createRailSound(getEngine, enabled) {
       offset = position(music, now) % (4 * beat);
     }
     halt(.15);
-    const base = loop(buffer, name === 'spin-rush' ? .40 : .31, now, offset);
+    const base = loop(buffer, name === jackpot || name === 'spin-rush' ? .40 : .31, now, offset);
     const layers = [base];
     if (extra) layers.push(loop(extra, intensity * .35, now, offset));
     music = {source:base.source, layers, offset, start:now, name};
@@ -74,7 +75,7 @@ function createRailSound(getEngine, enabled) {
     if (layer) layer.gain.gain.setTargetAtTime(value * .35, engine.context.currentTime, .07);
   }
   function theme(name) {
-    if (desired !== name && name === reach) offsets.delete(reach);
+    if (desired !== name && (name === reach || name === jackpot)) offsets.delete(name);
     desired = name;
     sync();
   }

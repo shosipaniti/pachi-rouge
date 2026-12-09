@@ -169,7 +169,7 @@
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備ショップ</h2><span class="micro">ITEM SHOP</span></div><div class="panelbody"><div class="shopnote"><span>出発前・クリア時に装備を1つ購入</span><b id="ticketcount"></b></div><div id="draftCards"></div><p class="effect" id="reliefStatus" hidden></p><p id="rushRates"></p><div class="items" id="items"></div></div></section><section class="panel goal"><div><label for="progress">ラウンド目標の達成率</label><b id="percent"></b></div><progress id="progress" max="100"></progress></section></aside></div>
 <footer><span>PACHI//BYTE &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
 <dialog id="dialog"><h2 id="dialogtitle"></h2><div id="dialogbody"></div><button class="minor" id="dialogok">閉じる</button></dialog>
-<script src="./assets/sound/player.js?v=7"></script>
+<script src="./assets/sound/player.js?v=8"></script>
 <script>
 const $=id=>document.getElementById(id), paths={
  money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/>', target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 7v2m0 2v2m0 2v2"/>',repeat:'<path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/>',shop:'<path d="M3 9l2-5h14l2 5M4 10v10h16V10M3 9q2 5 5 0 2 5 5 0 2 5 5 0 2 3 3 0M8 20v-6h5v6"/>',activity:'<path d="M2 12h5l3-7 4 14 3-8h5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 2v.3"/>',launch:'<path fill="currentColor" stroke="none" d="m4 3 17 9L4 21l3-9z"/>',sound:'<path d="M3 10h4l5-5v14l-5-5H3zM16 8q5 4 0 8m3-11q8 7 0 14"/>',mute:'<path d="M3 10h4l5-5v14l-5-5H3zM16 9l5 6m0-6-5 6"/>'};
@@ -1064,7 +1064,7 @@ function release(source){
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const version='?v=7';
+  const version='?v=8';
   const endFrame=path+'.webp'+version,limited=reduced();
   const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
   still.src=limited?endFrame:startFrame;
@@ -1095,7 +1095,8 @@ function playFilm(shot,duration,onCue){
       endTimer=setTimeout(finish,span+grace);
     }
     if(limited){
-      if(shot==='jackpot-reveal'||shot==='express-launch'||shot==='express-renew')railSound.cue('award',.72);
+      if(shot==='jackpot-reveal')railSound.cue('jackpot-siren',.85);
+      else if(shot==='express-launch'||shot==='express-renew')railSound.cue('award',.72);
       else if(shot==='express-terminus')railSound.cue('reach-release',.67);
       schedule(Math.min(1400,duration));
       return;
@@ -1109,7 +1110,10 @@ function playFilm(shot,duration,onCue){
       schedule(Math.max(0,duration-video.currentTime*1000),500);
     };
     video.onended=finish;
-    video.onerror=()=>{video.hidden=true;still.src=endFrame};
+    video.onerror=()=>{
+      video.hidden=true;still.src=endFrame;
+      if(shot==='jackpot-reveal'&&video.currentTime<.25)railSound.cue('jackpot-siren',.85);
+    };
     layer.append(video);video.src=path+'.mp4'+version;
     video.play().catch(()=>{
       if(finished||video.muted)return;
@@ -1486,6 +1490,7 @@ async function startSpin(p){
     }
     message(p.wasRush?'夜行特急　◆　大当り！':'図柄揃い　◆　大当り！','hit win');
     const cabinet=$('cabinet');
+    railSound.theme('jackpot-rock');
     cabinet.classList.add('jackpot-lit');
     $('fx').className='fx';
     spark();
@@ -1494,7 +1499,7 @@ async function startSpin(p){
     }finally{
       cabinet.classList.remove('jackpot-lit');
       hideFilm();
-      endReachMusic();
+      delete cabinet.dataset.buildup;
     }
     const award=p.b*(p.award??4);
     const payout='基本配当　'+fmt(award)+' 円';
@@ -1517,6 +1522,7 @@ async function startSpin(p){
     banner('＋'+fmt(result.gain)+' 円','獲得配当',fmt(award)+' 円 '+mx(result.rate)+'　／　チケット ＋2枚','goldcut reachcut');
     message(s.last,'hit');$('mult').textContent=mx(result.rate);
     await rest(1750);
+    railSound.theme(null);
   }else{
     if(result.endedRush){
       message('最終便、終着駅へ');
