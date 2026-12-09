@@ -44,12 +44,10 @@
 /* Different movements belong to the mechanisms pictured in the original plates. */
 #cutin[data-motif="blackout"].active{animation:cut-exposure var(--cue-time) linear both,tunnel-iris var(--cue-time) ease-out both}
 #cutin[data-motif="express"] i,#passingTrain{position:absolute;inset:0;width:100%;height:100%;transform:none;animation:none}
-#cutin[data-motif="express"] i{background:url(../films/express-pass.webp?v=3) center/cover}
+#cutin[data-motif="express"] i{background:url(../films/express-pass.webp?v=10) center/cover}
 #passingTrain{object-fit:cover}
 #cutin[data-motif="express"]:before,#cutin[data-motif="express"]:after{display:none}
-#cutin[data-motif="clock"] i{animation:clock-index var(--cue-time) steps(3,end) both}
 @keyframes tunnel-iris{0%{clip-path:ellipse(6% 13% at 50% 50%)}38%,100%{clip-path:ellipse(80% 100% at 50% 50%)}}
-@keyframes clock-index{from{transform:translateY(-50%) scale(1.15) rotate(-6deg)}65%,100%{transform:translateY(-50%) scale(1)}}
 @media(prefers-reduced-motion:reduce){:is(#stTicket,#entryTicket) i{animation:none}}
 .cabinet[data-tier="silver"]{--ticket-color:#c4d1dd}
 .cabinet[data-tier="red"]{--ticket-color:#ff8994}
@@ -141,3 +139,21 @@
   .cabinet.prism-lit .rim-lamps:before,.cabinet.prism-lit .rim-lamps:after{animation:prism-lamp-sweep 1.5s linear infinite alternate}
   @keyframes prism-lamp-sweep{from{background-position:0 0,0 0}to{background-position:0 0,100% 0}}
 }
+
+
+.cabinet:is(.judging,.latched) .overlay,.cabinet:is(.judging,.latched) .screenmsg{opacity:0}
+.cabinet.judging #pushCap img{filter:drop-shadow(0 0 .7cqw #7bc4ffb0)}
+.cabinet.latched #pushCap img{filter:drop-shadow(0 0 .8cqw #ffce7fa3)}
+.cabinet .fx.prize-prism b{
+  background:linear-gradient(104deg,#fff6c2 5%,#ff9aa7 18%,#ffe88c 34%,#93ffc4 48%,#76e9ff 64%,#eca2ff 82%,#fff8d1 100%);
+  background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;
+  -webkit-text-stroke:.055em #fff0c543;filter:drop-shadow(0 .055em 0 #4b326e) drop-shadow(0 .1em 0 #21172e) drop-shadow(0 0 .18em #fbaaff7e);
+}
+
+.cabinet .fx.multiplier b{
+  background:linear-gradient(#fff6e3 8%,var(--accent) 36%,#fff5ec 49%,var(--accent) 63%,#fef0da);
+  background-clip:text;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:.055em #fff1ce75;text-shadow:none;
+  filter:drop-shadow(0 .06em 0 #36233b) drop-shadow(0 .1em 0 #181321) drop-shadow(0 0 .18em var(--accent));
+}
+.cabinet .fx.multiplier small{color:var(--source-color)}

@@ -132,7 +132,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=11"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=12"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -161,7 +161,7 @@
   </div>
   <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong>保留</strong><span id="lamps" class="lamps"></span></div>
   <span class="pilotlamp" aria-hidden="true"></span>
-  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp?v=3" alt="" draggable="false"></button>
+  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp?v=4" alt="" draggable="false"></button>
   <button id="handle" aria-label="右の発射ハンドル、長押しで連射"><span>長押しで発射</span></button>
 </div>
 <div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div><div class="goal-action" id="goalAction" hidden><span id="goalStatus"></span><button id="openDraft" type="button" hidden>装備を選ぶ</button><button id="roundEnd" type="button"></button></div></section>
@@ -202,41 +202,58 @@ function symbolMetal(n,inkLevel){
   const silver=silverDigits.indexOf(n);
   return silver===-1||silver<inkLevel?'ruby':'silver';
 }
-function digit(c,n,x,y,hot,metal){c.save();c.translate(x,y);c.transform(1,0,-.11,1,0,0);let p=new Path2D();if(n===7){let coords=[[4,0],[65,0],[65,17],[59,17],[59,23],[53,23],[53,29],[48,29],[48,37],[42,37],[42,45],[37,45],[37,56],[31,56],[31,67],[26,67],[26,78],[6,78],[6,66],[11,66],[11,53],[17,53],[17,43],[23,43],[23,33],[30,33],[30,25],[38,25],[38,19],[17,19],[17,26],[0,26],[0,4],[4,4]];coords.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b));p.closePath()}else{maps[n].split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')p.rect(i*12,j*11,12,11)}))}
+function digit(c,n,x,y,hot,metal,sheen){c.save();c.translate(x,y);c.transform(1,0,-.11,1,0,0);let p=new Path2D();if(n===7){let coords=[[4,0],[65,0],[65,17],[59,17],[59,23],[53,23],[53,29],[48,29],[48,37],[42,37],[42,45],[37,45],[37,56],[31,56],[31,67],[26,67],[26,78],[6,78],[6,66],[11,66],[11,53],[17,53],[17,43],[23,43],[23,33],[30,33],[30,25],[38,25],[38,19],[17,19],[17,26],[0,26],[0,4],[4,4]];coords.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b));p.closePath()}else{maps[n].split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')p.rect(i*12,j*11,12,11)}))}
   const colors=symbolMetals[metal];
   c.lineJoin='round';
-  c.translate(3,5);
-  c.lineWidth=10;c.strokeStyle='#231322';c.stroke(p);
-  c.lineWidth=6;c.strokeStyle=colors[3];c.stroke(p);
-  c.translate(-3,-5);
+  const prism=metal==='prism';
+  c.lineWidth=9;
+  if(prism){
+    for(let depth=9;depth>=1;depth--){
+      c.save();c.translate(depth*.65,depth);
+      c.strokeStyle=depth>6?'#231832':depth>3?'#475bb0':'#8b56aa';
+      c.stroke(p);c.restore();
+    }
+  }else{
+    c.translate(3,5);
+    c.lineWidth=10;c.strokeStyle='#231322';c.stroke(p);
+    c.lineWidth=6;c.strokeStyle=colors[3];c.stroke(p);
+    c.translate(-3,-5);
+  }
   c.lineWidth=8;c.strokeStyle='#251721';c.stroke(p);
-  c.lineWidth=4;c.strokeStyle=hot?'#fff4a8':colors[0];c.stroke(p);
-  const face=c.createLinearGradient(0,0,14,78);
+  c.lineWidth=4;c.strokeStyle=hot?'#fffadc':colors[0];c.stroke(p);
+  const face=c.createLinearGradient(0,0,prism?61:14,prism?70:78);
   const stops=[0,.16,.45,.48,.82,1];
   colors.forEach((color,i)=>face.addColorStop(stops[i],color));
   c.fillStyle=face;c.fill(p);
   c.clip(p);
   c.transform(1,0,-.48,1,0,0);
-  c.fillStyle='#ffffff38';c.fillRect(38,0,5,79);c.fillRect(46,0,2,79);
+  if(prism){
+    const x=10+sheen*14, flash=c.createLinearGradient(x-12,0,x+12,0);
+    flash.addColorStop(0,'#ffffff00');flash.addColorStop(.52,'#ffffffaf');flash.addColorStop(1,'#ffffff00');
+    c.fillStyle=flash;c.fillRect(x-12,0,24,79);
+  }else{
+    c.fillStyle='#ffffff38';c.fillRect(38,0,5,79);c.fillRect(46,0,2,79);
+  }
   c.fillStyle='#ffffffe0';c.fillRect(1,2,60,2);
   c.restore();
 }
 const symbolMetals={
   gold:['#fff7bf','#ffe169','#ffbf23','#a85a06','#f9ad0a','#ffec92'],
   ruby:['#ffe2bd','#ff6960','#f62138','#800722','#d8132a','#ff7363'],
-  silver:['#e4f9ff','#a6daff','#74b5ee','#31588b','#669fd1','#daeaff']
+  silver:['#e4f9ff','#a6daff','#74b5ee','#31588b','#669fd1','#daeaff'],
+  prism:['#fff6a8','#ff8a9e','#f6dd5d','#91ffbe','#6de3fc','#e78aff']
 };
 let digits=[7,7,7],hot=false,particles=0,reelInk=0;
 const strip=[1,2,3,4,5,6,7,8,9];
 const pitch=90, reelX=[160,245,330];
 const symbolCache=new Map();
-function symbol(value,x,y,hot,alpha){
-  const metal=symbolMetal(value,reelInk);
-  const key=value+'-'+metal+'-'+hot;
+function symbol(value,x,y,hot,alpha,prism,sheen){
+  const metal=prism?'prism':symbolMetal(value,reelInk);
+  const key=value+'-'+metal+'-'+hot+'-'+(prism?sheen:0);
   if(!symbolCache.has(key)){
     const tile=document.createElement('canvas');
     tile.width=96;tile.height=100;
-    digit(tile.getContext('2d'),value,15,8,hot,metal);
+    digit(tile.getContext('2d'),value,15,8,hot,metal,sheen);
     symbolCache.set(key,tile);
   }
   c.globalAlpha=alpha;
@@ -282,12 +299,15 @@ function frameMiddle(progress=0,limited=true){
   }
 }
 let reelPositions=null,signalCount=0;
+const reelMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function paint(){
   c.drawImage(bg,0,0);
   c.save();
   c.fillStyle='#120f1bb8';
   c.fillRect(145,36,258,122);
   c.beginPath();c.rect(145,37,258,120);c.clip();
+  const inRush=Boolean($('cabinet').dataset.service)||$('screen').classList.contains('rushing');
+  const sheen=reelMotion.matches?3:Math.floor(performance.now()/66)%8;
   for(let lane=0;lane<3;lane++){
     const position=reelPositions?reelPositions[lane]:digits[lane]-1;
     const index=Math.floor(position),offset=position-index;
@@ -296,7 +316,7 @@ function paint(){
       const y=59+displacement*pitch;
       if(y>163||y+84<35)continue;
       const value=strip[(index+neighbor+strip.length)%strip.length];
-      symbol(value,reelX[lane],y,hot,1-.68*Math.min(1,Math.abs(displacement)));
+      symbol(value,reelX[lane],y,hot,1-.68*Math.min(1,Math.abs(displacement)),hot||inRush,sheen);
     }
   }
   c.restore();
@@ -502,7 +522,7 @@ document.addEventListener('pointerdown',railSound.prepare,{capture:true,passive:
 document.addEventListener('keydown',railSound.prepare,{capture:true});
 const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cutinMotifs={
-  signal:['0% 0%','#ff7367','#a5203b'],clock:['50% 0%','#a7dfff','#386ba0'],
+  signal:['0% 0%','#ff7367','#a5203b'],
   gate:['100% 0%','#e1afff','#80529e'],bridge:['0% 50%','#ffb063','#ab452b'],
   blackout:['50% 50%','#8af2ef','#296f7e'],switch:['100% 50%','#b3f098','#357963'],
   express:['0% 100%','#9ae7ff','#2868ac'],gears:['50% 100%','#ffb8b3','#985268'],
@@ -516,7 +536,7 @@ function playCutin(motif,duration=850,side=false){
   const train=$('passingTrain');
   train.pause();train.hidden=true;
   if(motif==='express'&&!reduced()){
-    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=7';
+    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=10';
     train.volume=.43;train.muted=!sound||document.hidden;
     train.currentTime=0;
     train.onplaying=()=>{train.hidden=false};
@@ -1064,7 +1084,7 @@ function release(source){
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue,cueAt=duration*.56){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const version='?v=9';
+  const version='?v=10';
   const endFrame=path+'.webp'+version,limited=reduced();
   const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
   still.src=limited?endFrame:startFrame;
@@ -1125,28 +1145,10 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
 }
 function hideFilm(){$('film').hidden=true}
 const reachScenes={
-  gate:{strain:'門扉が軋む',pass:'夜行門、突破',fail:'門扉、閉鎖',title:'夜行門リーチ',start:'夜行門へ',approach:'門が迫る',hold:'夜行門　◆　役物落下',push:'押して決着'},
-  bridge:{strain:'継ぎ目が跳ねる',pass:'全線開通',fail:'接続届かず',title:'跳開橋リーチ',start:'鉄橋降下　◆　接続待ち',approach:'両岸のレールが接近',hold:'あと一継ぎ　◆　橋をつなげ',push:'レールを接続'},
-  blackout:{strain:'電圧が落ちる',pass:'全灯復旧',fail:'電源途絶',title:'消灯トンネル',start:'送電停止　◆　暗闇の先へ',approach:'前方に二つの灯り',hold:'非常電源　◆　復旧待ち',push:'電源を投入'}
+  gate:{strain:'門扉が軋む',pass:'夜行門、突破',fail:'門扉、閉鎖',title:'夜行門リーチ',start:'夜行門へ',approach:'門が迫る',hold:'夜行門　◆　役物落下'},
+  bridge:{strain:'継ぎ目が跳ねる',pass:'全線開通',fail:'接続届かず',title:'跳開橋リーチ',start:'鉄橋降下　◆　接続待ち',approach:'両岸のレールが接近',hold:'あと一継ぎ　◆　橋をつなげ'},
+  blackout:{strain:'電圧が落ちる',pass:'全灯復旧',fail:'電源途絶',title:'消灯トンネル',start:'送電停止　◆　暗闇の先へ',approach:'前方に二つの灯り',hold:'非常電源　◆　復旧待ち'}
 };
-const clockDial=new Image();
-clockDial.src='./assets/reach/station-clock.webp';
-function stationClock(tick,progress){
-  c.save();c.translate(97,97);c.scale(1.19,1.19);
-  c.strokeStyle='#eea284';c.lineWidth=3;c.beginPath();
-  c.arc(0,0,39,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);c.stroke();
-  if(clockDial.naturalWidth){
-    c.drawImage(clockDial,-35,-35,70,70);
-  }else{
-    c.fillStyle='#142237';c.strokeStyle='#fbd889';c.lineWidth=3;
-    c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.fill();c.stroke();
-    for(let i=0;i<12;i++){c.fillStyle='#efcc8e';c.fillRect(-1,-28,2,5);c.rotate(Math.PI/6)}
-  }
-  c.strokeStyle='#fff0bf';c.lineWidth=2;
-  c.beginPath();c.moveTo(-12,6);c.lineTo(0,0);c.stroke();
-  c.rotate((tick-3)*Math.PI/6-(tick===3 ? .09 : 0));c.strokeStyle='#ff756f';c.beginPath();
-  c.moveTo(0,4);c.lineTo(0,-25);c.stroke();c.restore();
-}
 const pushShots={
   ready:{video:$('pushReady'),film:'push-ready',cap:'relay-arm'},
   strike:{video:$('pushStrike'),film:'push-strike',cap:'relay-click'}
@@ -1156,7 +1158,7 @@ function preparePush(){
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src='./assets/films/'+shot.film+'.mp4?v=7';
+      video.src='./assets/films/'+shot.film+'.mp4?v=10';
     }
   }
 }
@@ -1170,8 +1172,8 @@ function stopPushFilm(){
 function showPushShot(phase){
   stopPushFilm();
   const {video,film,cap}=pushShots[phase],limited=reduced();
-  $('pushStill').src='./assets/films/'+film+'.webp?v=5';
-  $('pushCap').firstElementChild.src='./assets/cutins/'+(limited?(phase==='strike'?'relay-pressed':'relay-rest'):cap)+'.webp?v=3';
+  $('pushStill').src='./assets/films/'+film+'.webp?v=10';
+  $('pushCap').firstElementChild.src='./assets/cutins/'+(limited?(phase==='strike'?'relay-pressed':'relay-ready'):cap)+'.webp?v=4';
   if(limited)return;
   video.volume=.65;video.muted=!sound||document.hidden;
   video.currentTime=0;
@@ -1182,14 +1184,14 @@ function showPushShot(phase){
   });
 }
 // The timed fallback and the PUSH button both advance the same saved spin.
-async function waitForPush(prompt){
+async function waitForPush(){
   const cabinet=$('cabinet'),push=$('pushCap'),screenPush=$('screenPush');
   preparePush();
   reachIntensity('push',.05);
   showPushShot('ready');
   cabinet.classList.add('judging');
   if(reduced())railSound.cue('prompt',.72);
-  message('PUSHを押せ！　'+prompt);
+  message('PUSH');
   push.disabled=screenPush.disabled=false;
   await new Promise(resolve=>{
     const finish=()=>{
@@ -1209,7 +1211,7 @@ async function waitForPush(prompt){
   if(reduced())railSound.cue('relay',.75);
   await rest(reduced()?280:850);
   stopPushFilm();
-  $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=3';
+  $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=4';
   cabinet.classList.remove('latched');
 }
 function reachIntensity(stage, level){
@@ -1232,7 +1234,7 @@ async function specialReach(route){
   railSound.cue('step',.61,.86);message(scene.hold,'hit');
   await rest(650);
   cabinet.classList.remove('drop');
-  await waitForPush(scene.push);
+  await waitForPush();
   message(scene.strain,'reach');railSound.cue('vibration',.38,.9);
   await rest(460);
   hideFilm();paint();
@@ -1319,15 +1321,16 @@ async function rollSymbols(p){
         if(clockLead&&time>=4350&&time<=6400){
           const tick=Math.min(3,Math.floor((time-4350)/530));
           if(tick!==clockTick){
-            if(tick===0)playCutin('clock',750,true);
             clockTick=tick;
             reachIntensity('signal'+tick,.24+tick*.18);$('fx').className='fx';
-            message(tick===3?'秒針が止まった…':'発車ベルまで　'+(3-tick),'reach');
+            $('screen').dataset.signalStep=Math.min(tick+1,2);
+            message(tick===3?'信号待ち…':'発車ベルまで　'+(3-tick),'reach');
             if(tick<3)railSound.cue('stop',.50,.98+tick*.13);
           }
         }
         if(clockLead&&previous<6400&&time>=6400){
           if(p.special){
+            $('screen').dataset.signalStep=3;
             banner(scene.title,'◆　臨時便発車　◆','','reachcut goldcut',p.route||'gate');
             railSound.cue('lock',.69,1.14);
           }else{
@@ -1358,7 +1361,6 @@ async function rollSymbols(p){
         if(!limited||time===until||Math.floor(time/200)!==Math.floor(previous/200)){
           paint();
           if(p.wasRush)rushTunnel(time,p.rushLeft===1,limited);
-          if(clockTick>=0&&time<6400)stationClock(clockTick,Math.min(.98,(time-4350)/1680));
           if(p.reach&&time>=7300&&time<middleStop)frameMiddle((time-7300)/(middleStop-7300),limited);
         }
         if(time===until)resolve();else requestAnimationFrame(frame);
@@ -1394,10 +1396,12 @@ async function rollSymbols(p){
   await rest(p.reach?800:150);
   if(p.reach&&!p.win)endReachMusic();
 }
+const multiplierColors=['#71e5ff','#bc9aff','#ff88b9','#ffab69','#ffe38b','#96ffc4'];
 function showMultiplier(part,index,baseBoost=false){
   const {name,factor,color,before,after}=part;
   const fx=$('fx'),mult=$('mult');
-  fx.style.setProperty('--accent',color);
+  fx.style.setProperty('--source-color',color);
+  fx.style.setProperty('--accent',multiplierColors[index%multiplierColors.length]);
   banner(mx(after),name+'　'+mx(factor),(baseBoost?'基礎倍率':'配当倍率')+'　'+mx(before)+' → '+mx(after),'multiplier','gears');
   mult.dataset.bonus=mx(after);
   mult.textContent=mx(after);
@@ -1424,7 +1428,7 @@ async function departureChallenge(judge){
   departureSign('standby','初当り後の出発信号','RUSH 突入判定','信号待ち');
   await playFilm('express-signal',3500,()=>railSound.cue('step',.64,.96));
   departureSign('push','出発信号','RUSH 突入判定','PUSHで判定');
-  await waitForPush('RUSHに入るか判定');
+  await waitForPush();
   $('departureSign').hidden=true;
   cabinet.classList.add('switch-clash');
   message('特急線 対 普通線　◆　分岐器が激突','reach');
@@ -1526,14 +1530,14 @@ async function startSpin(p){
       cabinet.classList.remove('prism-lit');
       hideFilm();
     }else{
-      banner('大 当 り','◆　CITY JACKPOT　◆',payout);
+      banner('大 当 り','◆　CITY JACKPOT　◆',payout,'prize-prism');
       await rest(1650);
     }
     for(const [index,part] of result.parts.entries()){
       showMultiplier(part,index);
       await rest(p.wasRush&&index===0?800:1350);
     }
-    banner('＋'+fmt(result.gain)+' 円','獲得配当',fmt(award)+' 円 '+mx(result.rate)+'　／　チケット ＋2枚','goldcut reachcut');
+    banner('＋'+fmt(result.gain)+' 円','獲得配当',fmt(award)+' 円 '+mx(result.rate)+'　／　チケット ＋2枚','goldcut reachcut prize-prism');
     message(s.last,'hit');$('mult').textContent=mx(result.rate);
     await rest(1750);
     railSound.theme(null);
@@ -1557,7 +1561,7 @@ async function startSpin(p){
   $('fx').className='fx';render();
 }
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
-$('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① チケットで装備を選ぶ</b><br>出発前は始動ブースターとランダムな2つの装備から1つ購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。各ラウンドの目標を達成すると、最大3つの異なる装備が提示されます。チケットで購入できるのはそのうち1つ。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備は候補から外れます。購入を見送ってチケットを持ち越すこともできます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。駅時計の秒針が止まったら発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時に乗車券の色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。達成後は残り回転の制限がなくなり、所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
+$('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};$('help').onclick=()=>showDialog('遊び方','<p><b>① チケットで装備を選ぶ</b><br>出発前は始動ブースターとランダムな2つの装備から1つ購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。各ラウンドの目標を達成すると、最大3つの異なる装備が提示されます。チケットで購入できるのはそのうち1つ。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備は候補から外れます。購入を見送ってチケットを持ち越すこともできます。</p><p><b>② 発射して図柄を揃える</b><br>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。変動中の入賞は4個まで保留し、入賞順に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。夜行特急の通過はチャンス予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・消灯トンネルのいずれかへ発展。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p><p><b>③ 連鎖で配当を増やす</b><br>基本配当はBETの24倍。予告に合う装備の倍率を掛け合わせます。大当りでチケット2枚、通常時の大当り後は出発許可チャレンジ。中央PUSH（自動進行あり）で特急線が開けばRUSH突入。普通線の信号待ちから逆転することもあります。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時に乗車券の色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。加速コアの基礎倍率は次のラウンドにも持ち越します。</p><p><b>④ 5ラウンドを突破する</b><br>各20回転以内に目標所持金へ到達するとチケット5枚を獲得。達成後は残り回転の制限がなくなり、所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p><p><b>⑤ 次の挑戦への引き継ぎ</b><br>装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p>');$('dialogok').onclick=()=>$('dialog').close();const fireButtons=[$('shoot'),$('handle')];
 for(const button of fireButtons){
   let firedOnPress=false;
   button.addEventListener('pointerdown',event=>{
