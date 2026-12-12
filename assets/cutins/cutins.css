@@ -1,13 +1,19 @@
-/* One painted cell per cue. The square plate keeps the atlas undistorted on wide LCDs. */
+/* The conductor, eyes, station and express occupy four panels of the same frame sheet. */
 #cutin{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;display:none;isolation:isolate;background:#100e18}
 #cutin.active{display:block;animation:cut-exposure var(--cue-time) linear both}
 #cutin[data-side]{inset:15% auto 18% 0;width:29%;clip-path:polygon(0 6%,100% 0,88% 95%,0 100%)}
-#cutin i{display:block;position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;background-image:url(./night-rail.webp);background-size:300% 300%;background-position:var(--cell);transform:translateY(-50%);animation:cut-lens var(--cue-time) cubic-bezier(.15,.76,.22,1) both}
+#cutin i{position:absolute;inset:0;background:url(./night-service.webp) var(--cell)/200% 200% no-repeat}
+#cutin[data-motif="eyes"]{clip-path:polygon(0 19%,100% 0,100% 61%,0 81%)}
+#cutin[data-motif="signal"]{box-shadow:inset 0 0 4cqw #ff2f31}
+#cutin[data-motif="signal"] i{filter:sepia(.45) saturate(1.9);mix-blend-mode:screen}
+#cutin[data-side] i{width:380%;left:-132%}
+#cutin[data-motif="signal"]:after{background-color:#f009224d;box-shadow:inset 0 0 7cqw #ff3e35}
+#cutin:is([data-motif="gears"],[data-motif="award"]).active{animation-name:none}
+#cutin:is([data-motif="gears"],[data-motif="award"]) i{filter:brightness(.56)}
 #cutin:before,#cutin:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none}
 #cutin:before{background:repeating-conic-gradient(from -17deg at 51% 48%,transparent 0deg 12deg,var(--ink) 12.2deg 12.7deg,transparent 13deg 26deg);mask-image:radial-gradient(ellipse,transparent 28%,#000 85%);opacity:.65}
 #cutin:after{border-block:3px solid var(--ink);background:linear-gradient(112deg,transparent 24%,#fff9 30%,transparent 34%);background-size:330% 100%;animation:cut-glint var(--cue-time) ease-out both}
 @keyframes cut-exposure{0%{opacity:0}9%,72%{opacity:1}100%{opacity:0}}
-@keyframes cut-lens{0%{transform:translate(5%,-52%) scale(1.38) rotate(-4deg)}32%{transform:translate(0,-49%) scale(1.03)}100%{transform:translate(-1%,-50%) scale(1.1)}}
 @keyframes cut-glint{from{background-position:80% center}45%,100%{background-position:0 center}}
 .cabinet #fx.show{left:5%;right:2%;top:54%;border:0;border-bottom:2px solid var(--metal,#ffd785);background:linear-gradient(104deg,transparent 0%,#150e2066 20%,#130e21df 88%,transparent);text-align:right;padding:2% 6% 2% 2%;isolation:isolate;animation:cut-title .37s cubic-bezier(.16,.84,.22,1) both}
 .cabinet #fx.show b{display:block;font-family:system-ui,sans-serif;font-weight:1000;font-style:italic;line-height:1.16;letter-spacing:.04em;color:#fff1ca;-webkit-text-fill-color:#fff1ca;-webkit-text-stroke:.018em #442836;paint-order:stroke fill;text-shadow:0 -1px 0 #fff,0 2px 0 var(--metal,#ffc072),1px 3px 0 var(--edge,#975120),2px 4px 0 var(--edge,#975120),3px 5px 0 #291723,0 6px 5px #070411}
@@ -44,13 +50,11 @@
 :is(#stTicket,#entryTicket) i{height:55%;aspect-ratio:1;border-radius:50%;background:#30242c;box-shadow:inset 0 1px 2px #120f1a,0 1px 0 #fff0cd;animation:ticket-punch .12s var(--punch-delay) backwards}
 @keyframes ticket-punch{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
 
-/* Different movements belong to the mechanisms pictured in the original plates. */
-#cutin[data-motif="blackout"].active{animation:cut-exposure var(--cue-time) linear both,tunnel-iris var(--cue-time) ease-out both}
+/* The train teaser replaces the illustrated cut-in with a short film. */
 #cutin[data-motif="express"] i,#passingTrain{position:absolute;inset:0;width:100%;height:100%;transform:none;animation:none}
-#cutin[data-motif="express"] i{background:url(../films/express-pass.webp?v=10) center/cover}
+#cutin[data-motif="express"] i{background:url(../films/express-pass.webp?v=13) center/cover}
 #passingTrain{object-fit:cover}
 #cutin[data-motif="express"]:before,#cutin[data-motif="express"]:after{display:none}
-@keyframes tunnel-iris{0%{clip-path:ellipse(6% 13% at 50% 50%)}38%,100%{clip-path:ellipse(80% 100% at 50% 50%)}}
 @media(prefers-reduced-motion:reduce){:is(#stTicket,#entryTicket) i{animation:none}}
 .cabinet[data-tier="silver"]{--ticket-color:#c4d1dd}
 .cabinet[data-tier="red"]{--ticket-color:#ff8994}
@@ -163,23 +167,11 @@
 
 
 .push-call{
-  display:none;position:absolute;z-index:1;top:5%;left:0;right:0;
-  text-align:center;line-height:1.03;pointer-events:none;
-  font-family:"Noto Sans CJK JP",system-ui,sans-serif;font-size:clamp(23px,9.1cqw,66px);
-  font-weight:1000;font-style:italic;letter-spacing:.06em;
-  filter:drop-shadow(0 2px 0 #190d15) drop-shadow(0 0 .26em #ff564a7a);
+  display:none;position:absolute;z-index:1;top:2%;left:20%;right:20%;height:27%;
+  background:url(./title-push.webp) center/contain no-repeat;pointer-events:none;
+  color:transparent;filter:drop-shadow(0 2px 0 #190d15) drop-shadow(0 0 1cqw #ff564abb)
 }
 .cabinet.judging .push-call{display:block}
-.push-call::before{
-  content:attr(data-title);position:absolute;inset:.06em 0 0;
-  color:#702532;-webkit-text-stroke:.16em #2c141b;paint-order:stroke fill;
-}
-.push-call span{
-  position:relative;display:inline-block;color:#fff0b8;
-  background:linear-gradient(#fffeea 4%,#ffe28c 30%,#ffb755 43%,#fcedca 49%,#ff9864 58%,#eb523f 71%,#ffd075 95%);
-  background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:.037em #ffd798;
-  filter:drop-shadow(0 .043em #912925);
-}
 .cabinet:is(.judging,.latched) #departureSign[data-phase="push"]{
   top:auto;bottom:2%;left:auto;right:3%;padding:.7% 2%;background:#13111fde;
 }
@@ -195,14 +187,110 @@
   }
 }
 
-#scene{image-rendering:auto}
-#departureSign:is([data-phase="match-express"],[data-phase="match-local"]){
-  top:3%;bottom:auto;padding:.7% 2.5%;left:50%;right:auto;transform:translateX(-50%);
-  width:max-content;text-align:center;
-  border-block:1px solid var(--aspect);border-inline:0;background:#0d1323e8;
+/* Keep the winning train and the lettering embedded in the film unobstructed. */
+#departureSign[data-phase^="match-"]{width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+#departureSign[data-phase="standby"]{
+  inset:auto 4% 4%;padding:0;text-align:center;background:none;border:0;
+  filter:drop-shadow(0 2px 2px #080410)
 }
-#departureSign[data-phase="match-express"]{--aspect:#96fcff}
-#departureSign[data-phase="match-local"]{--aspect:#ffba91}
-#departureSign:is([data-phase="match-express"],[data-phase="match-local"]) :is(strong,b){
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+#departureSign[data-phase="standby"] strong{
+  font-size:0;height:14cqw;background:url(./title-rush.webp) center/contain no-repeat;
+}
+#departureSign[data-phase="standby"] small{
+  color:#fff1bc;font:italic 1000 4cqw/1 system-ui;letter-spacing:.1em;
+  text-shadow:0 2px 0 #861b15,0 0 1cqw #000;
+}
+#departureSign[data-phase="standby"] b{display:none}
+#departureSign[data-phase="local"]{bottom:6%;text-align:center;border:none;background:linear-gradient(90deg,transparent,#080f21d6 22% 78%,transparent)}
+.cabinet .screen #scene{image-rendering:auto}
+.cabinet[data-service] #mode{display:none}
+.cabinet .screen .overlay{top:3.8%;filter:drop-shadow(0 2px 1px #000)}
+.cabinet .mode,.cabinet[data-service] #rushRoute{
+  background:linear-gradient(90deg,transparent,#081126e8 21% 79%,transparent);
+  border:0;padding:.45cqw 5cqw;color:#fce2a8;
+  font:bold clamp(10px,2.45cqw,18px) system-ui;letter-spacing:.12em
+}
+.cabinet[data-service] #rushRoute{color:#f8f6ff;text-shadow:0 0 6px var(--rail)}
+.cabinet[data-buildup] .overlay,.screen:has(#film:not([hidden]),#fx.show,.active:not([data-side])) .overlay{opacity:0}
+.cabinet .screenmsg{bottom:3%;padding-inline:5%}
+.cabinet #screen .screenmsg strong{
+  color:#fffef8;background:linear-gradient(90deg,transparent,#100915ac 18% 82%,transparent);
+  text-shadow:0 2px 1px #020012,0 0 6px #030421;
+  paint-order:stroke fill;-webkit-text-stroke:.16em #110815;
+  font-family:system-ui,sans-serif;line-height:1.28;letter-spacing:.05em;
+  box-shadow:none;border:0;border-radius:0;padding:1% 5%;
+}
+.cabinet #screen.hit .screenmsg strong{color:#ffecb6}
+.cabinet #screen[data-hold="red"] .screenmsg strong{-webkit-text-stroke-color:#700213}
+.cabinet #screen[data-hold="gold"] .screenmsg strong{color:#fff1b2}
+.screen:has(#fx.show) .screenmsg{opacity:0}
+#markers:before,#markers:after{
+  content:"";position:absolute;z-index:2;top:4%;width:12%;aspect-ratio:264/300;
+  background:url(./rail-symbols.webp) var(--symbol-x) var(--symbol-y)/900% 300% no-repeat;
+  filter:drop-shadow(0 2px 2px #000);pointer-events:none;
+}
+#markers:before{left:3%}
+#markers:after{right:3%}
+.cabinet:is(.gathering,.judging,.latched) #markers,
+.screen[data-signal-step]:not(:has(#cutin.active)) #markers{display:none}
+#countdown:not(:empty){
+  position:absolute;inset:0;display:grid;place-items:center;z-index:2;
+  font:italic 1000 41cqw/1 system-ui;color:#ffefae;
+  -webkit-text-stroke:.14cqw #ffaf64;
+  text-shadow:0 2px #a93e19,0 4px #731e21,0 0 4cqw #fe3821;
+  background:radial-gradient(ellipse,#290413ed,#010211bc 60%,transparent);
+}
+#fx[data-art="reach"]{--title:url(./title-reach.webp)}
+#fx[data-art="go"]{--title:url(./title-go.webp)}
+#fx[data-art="last"]{--title:url(./title-last.webp)}
+#fx[data-art="gate"]{--title:url(./title-gate.webp)}
+#fx[data-art="bridge"]{--title:url(./title-bridge.webp)}
+#fx[data-art="blackout"]{--title:url(./title-blackout.webp)}
+#fx[data-art="end"]{--title:url(./title-end.webp)}
+.cabinet #fx.show[data-art]{
+  inset:50% 0 auto;max-width:none;text-align:center;
+  padding:0;border:0;background:none;transform:translateY(-50%);animation:none
+}
+.cabinet #fx.show[data-art] b{
+  height:22cqw;font-size:0;letter-spacing:0;background:var(--title) center/contain no-repeat;
+  filter:drop-shadow(0 .8cqw .4cqw #10081c) drop-shadow(0 0 .7cqw #ff9c31b3)
+}
+.cabinet #fx.show[data-art="reach"]{top:74%}
+.cabinet #fx.show:is([data-art="go"],[data-art="last"]){top:76%}
+.cabinet #fx.show:is([data-art="go"],[data-art="last"]) b{height:18cqw}
+.cabinet #fx.show.sp-title{padding-block:13%;background:radial-gradient(ellipse,#2600047d,#02010bbd)}
+.cabinet #screen[data-hold="gold"] #fx.show[data-art] b{filter:sepia(.9) saturate(3.4) drop-shadow(0 0 1.6cqw #ff9004)}
+.cabinet #fx.show.terminus{top:58%;color:white;text-shadow:0 0 4px black}
+.cabinet #fx.show.terminus b{height:18cqw}
+.cabinet #fx.show.terminus small{font-size:5.2cqw;color:#fff7dc}
+.cabinet #fx.show.terminus em{font-size:3.2cqw}
+.cabinet #fx.show:is(.prize-prism,.multiplier){
+  inset:50% 0 auto;text-align:center;border:none;padding:3% 1%;
+  background:linear-gradient(transparent,#05051bbb 27% 75%,transparent);
+}
+.cabinet #fx.show.multiplier::before{
+  background:url(./title-boost.webp) 10% center/20% auto no-repeat;opacity:1;animation:none;
+}
+.cabinet #fx.show.multiplier b{margin-left:17%;font-size:13cqw}
+.cabinet #fx.show.prize-prism b{font-size:10cqw}
+.cabinet #fx.show:is(.multiplier,.prize-prism) b{color:#fff;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
+.cabinet #fx.show:is(.multiplier,.prize-prism) :is(small,em){display:block;font-weight:900;font-style:normal;font-size:3.25cqw}
+@media(prefers-reduced-motion:no-preference){
+  #markers:before,#markers:after{animation:lock-foil .23s ease-out both}
+  .cabinet #fx.show[data-art] b{animation:stamp .36s cubic-bezier(.15,.71,.19,1) both}
+  .cabinet #fx.show.sp-title{animation:blackout-title 1.19s linear both}
+  .cabinet #fx.show.sp-title b{animation-delay:.14s}
+  #cutin[data-motif="eyes"].active{animation:cut-exposure var(--cue-time) both,eye-shutter var(--cue-time) both}
+  @keyframes eye-shutter{
+    0%,100%{clip-path:polygon(0 49%,100% 30%,100% 30%,0 49%)}
+    18%,80%{clip-path:polygon(0 19%,100% 0,100% 61%,0 81%)}
+  }
+  @keyframes lock-foil{from{opacity:0;scale:1.6}to{opacity:1;scale:1}}
+  @keyframes stamp{from{opacity:0;scale:2.4}56%{opacity:1;scale:.91}78%{scale:1.08}to{scale:1}}
+  @keyframes blackout-title{
+    0%,9%{background-color:#050210;opacity:1}
+    21%{background-color:#9e3e19b0}
+    42%,75%{background-color:transparent;opacity:1}
+    100%{opacity:0}
+  }
 }

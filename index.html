@@ -5,7 +5,6 @@
 .screen:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0}
 .signal:before{background:linear-gradient(115deg,#ff559965,transparent 49%,#dd48796b);box-shadow:inset 0 -8px 50px #ff549b80;animation:surge .7s ease-out both}
 .held canvas{filter:brightness(.43) saturate(.7);transition:filter .22s}
-.rushing canvas{filter:saturate(1.28) hue-rotate(-12deg)}
 .fx{position:absolute;left:0;right:0;top:48%;transform:translateY(-50%);z-index:2;pointer-events:none;text-align:center;display:none;padding:12px 8px;color:#ffe0a4;background:linear-gradient(100deg,transparent,#24172ceb 20%,#38233af5 50%,#21162de8 80%,transparent);border-block:2px solid #ffcc765e;text-shadow:3px 3px #59384f;animation:arrival .26s ease-out both}
 .fx.show{display:block}.fx.rushfx{background:linear-gradient(100deg,transparent,#201440e8 18%,#46305af0 52%,#19162ee8 82%,transparent);border-color:#bf9cff;color:#e7d3ff}.fx small{display:block;font:700 10px var(--mono);letter-spacing:3px;margin-bottom:3px}.fx b{font:900 italic clamp(25px,3vw,47px) system-ui;letter-spacing:2px}.fx em{display:block;font:700 11px var(--mono);margin-top:4px;letter-spacing:1px;color:#fff7e8}
 @keyframes arrival{from{opacity:0;transform:translate(6%,-50%) skewX(-12deg)}to{opacity:1;transform:translate(0,-50%)}}@keyframes surge{0%{opacity:.3}30%{opacity:1}100%{opacity:.35}}
@@ -58,7 +57,6 @@
 .cabinet:is(.showtime,[data-sp="departure"]) .reserve{top:64%}
 .cabinet .fieldwrap{transition:opacity .3s}
 
-.cabinet #scene{transform:scale(1.15);transform-origin:50% 48%}
 .reserve{display:flex;align-items:center;gap:8px;justify-content:center;background:#15151e;padding:8px;color:#d5cfe0;font-size:12px}
 .reserve strong{font-size:11px;margin-right:5px}.lamps{display:inline-flex;gap:5px}
 .lamp{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font:bold 10px sans-serif;color:#181723;background:#22212f;border:1px solid #494656}
@@ -132,19 +130,21 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=18"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=19"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
   <b class="crown">夜光都市</b>
   <div class="screen" id="screen">
-      <canvas id="scene" width="560" height="212" aria-label="夜景と3つの図柄"></canvas>
+      <canvas id="scene" width="960" height="540" aria-label="夜景と3つの図柄"></canvas>
       <i class="rim-lamps" aria-hidden="true"></i>
       <i class="reel-clamps" aria-hidden="true"></i>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="film" hidden aria-hidden="true"><img alt=""></div>
       <div id="departureSign" aria-hidden="true" hidden><small></small><strong></strong><b></b><span id="entryTicket"></span></div>
       <div id="cutin" aria-hidden="true"><i></i><video id="passingTrain" muted playsinline preload="none" hidden></video></div>
+      <i id="markers" hidden aria-hidden="true"></i>
+      <i id="countdown" aria-hidden="true"></i>
       <div class="route-lights" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="interlock">
         <img id="pushStill" alt="" draggable="false">
@@ -183,197 +183,111 @@ const sprites=[
 const colors={w:'#fff4e5',y:'#ffbf54',Y:'#ffdf88',p:'#9d4b65',r:'#893854',P:'#ff6d97',m:'#886bce',M:'#be9cf5',s:'#494459',S:'#abb2ce',d:'#61455b',C:'#94ffdf',c:'#3fbfbc'};
 function sprite(canvas,id){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,20,20);sprites[id].forEach((row,y)=>[...row].forEach((v,x)=>{if(colors[v]){ctx.fillStyle=colors[v];ctx.fillRect(x+2,y+2,1,1)}}))}
 {const c=$('logo').getContext('2d');for(let y=0;y<24;y++)for(let x=0;x<24;x++){let r=Math.hypot(x-11.6,y-11.6);if(r<10.9){c.fillStyle=r>9?'#7affa9':r>7?'#50d5b2':r<3?'#8affdc':'#223e42';c.fillRect(x,y,1,1)}}c.fillStyle='#c2ffdf';c.fillRect(6,4,6,2);c.fillRect(4,7,2,4)}
-const W=560,H=212, scene=$('scene'),c=scene.getContext('2d'),bg=document.createElement('canvas');bg.width=W;bg.height=H;
-function night(){const g=bg.getContext('2d');let seed=421;const rnd=(a,b)=>{seed=(1664525*seed+1013904223)>>>0;return a+Math.floor(seed/4294967296*(b-a+1))},rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)},poly=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
-const sky=g.createLinearGradient(0,0,0,H);['#17132c','#342345','#705175','#d18096','#533858'].forEach((v,i)=>sky.addColorStop(i/4,v));g.fillStyle=sky;g.fillRect(0,0,W,H);
-for(let i=0;i<135;i++){let x=rnd(0,W),y=rnd(2,117);rect(x,y,rnd(1,2),1,['#af89ba','#ba9ebc','#6c537e'][i%3]);if(i%28===0){rect(x-2,y,5,1,'#edd3dc');rect(x,y-2,1,5,'#edd3dc')}}
-for(let y=-22;y<=22;y++){let w=Math.floor(Math.sqrt(484-y*y));rect(408-w,47+y,w*2,1,y%6===0&&y>4?'#ac779a':y<0?'#fdd6c2':'#efaeb9')}
-for(let i=0;i<28;i++){let x=rnd(-30,W),y=rnd(28,117);rect(x,y,rnd(12,70),2,'#73506c');rect(x+7,y-2,rnd(5,32),2,'#65455f')}
-for(let layer=0;layer<3;layer++){let t=0;while(t<W){let w=rnd(9,layer===2?37:22),periphery=Math.min(1,Math.abs(t-280)/240),y=rnd(84,133)+layer*12-Math.floor(layer*24*periphery);let col=['#65486b','#473552','#29263e'][layer];rect(t,y,w,H-y,col);rect(t+2,y-3,w-4,4,col);if(rnd(0,2)===0){rect(t+4,y-8,5,8,col);rect(t+6,y-rnd(9,21),1,14,col)}for(let a=t+3;a<t+w-2;a+=4)for(let b=y+5;b<H-2;b+=5){if(rnd(0,8)>3)rect(a,b,rnd(1,2),2,['#98759b','#b48ba7','#766386','#c997a8'][rnd(0,3)])}t+=w+rnd(1,3)}}
-function tower(x,y,w,h,side){rect(x,y,w,h,'#191b2c');rect(x+(side?0:w-7),y,7,h,'#353344');rect(x+2,y+1,w-4,2,'#716077');for(let j=y+6;j<y+h;j+=8){rect(x+3,j,w-6,2,'#373249');for(let k=x+4;k<x+w-5;k+=6){if(rnd(0,10)>3)rect(k,j,3,2,['#f4a1be','#c383aa','#96bdd0','#6a586f'][rnd(0,3)])}}}
-tower(-7,49,42,164,0);tower(33,87,33,126,0);tower(64,119,30,94,0);tower(490,91,34,121,1);tower(524,44,42,168,1);rect(531,32,16,12,'#262638');rect(535,22,1,13,'#bfa0ba');rect(13,37,15,13,'#282437');rect(21,17,1,21,'#b69baa');rect(20,16,3,2,'#ff92a6');
-function sign(x,y,w,h,edge,chars){rect(x-2,y-2,w+4,h+4,'#211b32');rect(x,y,w,h,edge);rect(x+1,y+1,w-2,h-2,'#3b283f');g.font='bold 11px sans-serif';g.fillStyle=edge;[...chars].forEach((s,i)=>g.fillText(s,x+2,y+12+i*12));}sign(16,64,15,42,'#ff8db7','夜光街');sign(48,106,14,30,'#78d5dc','電脳');sign(526,71,16,42,'#d7a5ff','未来市');sign(500,106,15,18,'#ffc591','光');
-for(let i=0;i<6;i++){let x=i*117-36;rect(x,170,4,38,'#20202e');rect(x-12,171,25,2,'#302735');g.strokeStyle='#373044';g.lineWidth=1;g.beginPath();g.moveTo(x,172);g.quadraticCurveTo(x+56,182,x+117,172);g.stroke()}
-poly([[0,184],[50,176],[84,182],[118,176],[163,189],[230,183],[260,193],[310,185],[345,186],[391,177],[447,183],[500,174],[560,181],[560,212],[0,212]],'#171928');for(let i=0;i<240;i++){let x=rnd(0,W),y=rnd(191,211);rect(x,y,rnd(1,5),1,['#4c3a56','#6b4a64','#354657'][i%3])}}
-night();
-const reelTunnel=new Image();
-reelTunnel.onload=()=>{if(!reelPositions)paint()};
-reelTunnel.src='./assets/cutins/reel-tunnel.webp';
-// Each number has a cut-metal silhouette with open counters and chamfered corners.
-const digitFaces=[
-  'M12 2H46L58 14V62L46 76H12L0 62V14Z M21 18L17 22V54L21 60H37L41 54V22L37 18Z',
-  'M9 13L28 2H45V60H54V76H10V60H27V22L9 29Z',
-  'M12 2H47L59 14V31L49 42 18 57V61H59V76H0V52L10 42 40 27 42 24V18H19L16 21V27H0V14Z',
-  'M12 2H47L59 14V29L51 37 59 45V63L46 76H12L0 64V52H17V58L21 61H37L42 57V48L38 44H22V31H38L42 27V20L38 17H21L17 21V25H0V14Z',
-  'M28 2H47V47H59V62H47V76H30V62H0V45Z M30 26L15 47H30Z',
-  'M3 2H57V17H19V29H46L59 42V62L46 76H12L0 63V54H17V58L21 61H37L42 56V48L38 44H3Z',
-  'M13 2H46L58 13V24H41V21L37 17H22L17 22V32H46L59 44V63L46 76H12L0 63V15Z M17 47V56L21 61H38L42 57V50L38 46H19Z',
-  'M2 2H60L65 8V16L37 51 29 76H6L12 59 42 19H18L16 29H0V7Z',
-  'M12 2H46L58 14V28L50 37 59 46V63L46 76H12L0 63V46L9 37 1 28V14Z M21 17L17 21V27L21 31H38L42 26V21L38 17Z M21 44L17 49V57L21 61H38L42 57V49L38 44Z',
-  'M12 2H46L59 15V62L46 76H12L0 63V53H17V57L21 61H37L42 56V45H12L0 33V14Z M21 17L17 21V27L21 31H40L42 29V22L37 17Z'
-].map(outline=>new Path2D(outline));
-const silverDigits=[2,4,6,8];
+const scene=$('scene'),c=scene.getContext('2d'),W=scene.width,H=scene.height;
+const nightService=new Image(),railSymbols=new Image();
+const reelMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const strip=[1,2,3,4,5,6,7,8,9],silverDigits=[2,4,6,8];
+let digits=[7,7,7],hot=false,particles=0,reelInk=0;
+let reelPositions=null,signalCount=0;
 function symbolMetal(n,inkLevel){
   if(n===7)return 'gold';
   const silver=silverDigits.indexOf(n);
   return silver===-1||silver<inkLevel?'ruby':'silver';
 }
-function digit(c,n,x,y,hot,metal,sheen){
-  const p=digitFaces[n],colors=symbolMetals[metal],prism=metal==='prism';
-  const ramp=(stops,dx=9,dy=76)=>{
-    const gradient=c.createLinearGradient(0,1,dx,dy);
-    stops.forEach(([at,color])=>gradient.addColorStop(at,color));
-    return gradient;
-  };
-  c.save();
-  c.translate(x,y);c.transform(n===7?1.03:1.06,0,-.15,1,0,0);
-  c.lineJoin='round';
-  const setting=n===7||prism;
-  if(setting){
-    c.strokeStyle=prism?'#eb98ff65':'#ff7c30a3';c.lineWidth=13;c.stroke(p);
-  }
-  c.lineWidth=8; c.strokeStyle='#07040e';
-  c.save();c.translate(6,9);c.stroke(p);c.restore();
-  for(let depth=8;depth>0;depth--){
-    c.save();c.translate(depth*.60,depth);
-    c.strokeStyle=depth>4?colors[3]:colors[4];
-    c.lineWidth=6;c.stroke(p);c.restore();
-  }
-  c.strokeStyle='#170a1c';c.lineWidth=9;c.stroke(p);
-  c.strokeStyle=ramp([[0,'#fff'],[.14,'#fff1c2'],[.32,n===7?'#f5a636':'#8ca2bd'],
-    [.45,'#fff'],[.58,colors[3]],[.77,n===7?'#ffdf65':'#f6f9ff'],[1,'#3b2537']]);
-  c.lineWidth=6.7;c.stroke(p);
-  c.strokeStyle=colors[3];c.lineWidth=2.8;c.stroke(p);
-  const stops=[0,.18,.36,.55,.76,1];
-  c.fillStyle=ramp(colors.map((color,i)=>[stops[i],color]),prism?60:12,prism?48:76);
-  c.fill(p,'evenodd');
-  c.clip(p,'evenodd');
-  c.fillStyle=ramp([[0,'#ffffff96'],[.40,'#ffffff1a'],[.45,'#fffaf2ab'],[.50,'#ffffff00'],[.80,'#200b3036'],[1,'#14041670']],5,76);
-  c.fillRect(0,1,65,76);
-  const facets=new Path2D('M-3 4H69L61 11H9Z M-4 25L68 4 65 13 -5 43Z M-4 53L66 34 66 39 -4 66Z M-2 71L68 49 64 76H-4Z');
-  c.fillStyle='#fff4dc2c';c.fill(facets);
-  c.strokeStyle='#fff9def0';c.lineWidth=1.7;c.stroke(p);
-  const gleam=c.createLinearGradient(0,0,22,0);
-  gleam.addColorStop(0,'#ffffff00');
-  gleam.addColorStop(.43,hot?'#ffffffbd':'#ffffff54');
-  gleam.addColorStop(.58,'#ffffff29');
-  gleam.addColorStop(1,'#ffffff00');
-  c.translate(prism?-27+sheen*16:25,0);c.transform(1,0,-.48,1,0,0);
-  c.fillStyle=gleam;c.fillRect(0,0,22,78);
-  c.restore();
+function symbolRow(value,prism=false){
+  return prism?2:symbolMetal(value,reelInk)==='silver'?1:0;
 }
-const symbolMetals={
-  gold:['#fffddb','#fff78d','#ffb309','#c25003','#ffe05e','#ff9e0e'],
-  ruby:['#fff4e1','#ff6763','#ff2840','#b70026','#ff5d44','#cd0a2e'],
-  silver:['#fff','#d4efff','#8aaccf','#3c5686','#c5ebff','#7598c7'],
-  prism:['#ff94bd','#ffe978','#97ffb5','#4be5ff','#b5a1ff','#fc91e9']
-};
-let digits=[7,7,7],hot=false,particles=0,reelInk=0;
-const strip=[1,2,3,4,5,6,7,8,9];
-const pitch=90, reelX=[160,245,330];
-const symbolCache=new Map();
-function symbol(value,x,y,hot,alpha,prism,sheen){
-  const metal=prism?'prism':symbolMetal(value,reelInk);
-  const key=value+'-'+metal+'-'+hot+'-'+(prism?sheen:0);
-  if(!symbolCache.has(key)){
-    const tile=document.createElement('canvas');
-    tile.width=96;tile.height=100;
-    digit(tile.getContext('2d'),value,15,8,hot,metal,sheen);
-    symbolCache.set(key,tile);
-  }
-  c.globalAlpha=alpha;
-  c.drawImage(symbolCache.get(key),Math.round(x-15),Math.round(y-8));
+// The lock markers and full-size reels use the same foil, including any equipment upgrade.
+function lockMarkers(value){
+  const corners=$('markers');
+  corners.style.setProperty('--symbol-x',(value-1)*12.5+'%');
+  corners.style.setProperty('--symbol-y',symbolRow(value)*50+'%');
+  corners.hidden=false;
 }
-// Tunnel lights stream past the sides, leaving all three reel lanes visible.
-function rushTunnel(time,last,limited){
+function drawSymbol(value,x,y,size,prism){
   c.save();
-  const phase=limited ? 0.45 : (time%920)/920;
-  for(const side of [-1,1]){
-    for(let lamp=0;lamp<7;lamp++){
-      const depth=((lamp+phase)/7)**2;
-      const x=280+side*(138+depth*155), y=84-depth*64;
-      c.strokeStyle=last?'#ffad84':'#7aebff';
-      c.lineWidth=1+depth*5;
-      c.beginPath();c.moveTo(x,y);
-      c.lineTo(x+side*(4+depth*32),y-depth*14);c.stroke();
-      c.strokeStyle=last?'#b6496e':'#3279ad';
-      c.beginPath();c.moveTo(x,188-y);c.lineTo(x+side*(8+depth*42),188-y+depth*16);c.stroke();
-    }
+  c.translate(x,y);c.scale(size,size);
+  if(railSymbols.naturalWidth){
+    c.drawImage(railSymbols,264*(value-1),300*symbolRow(value,prism),264,300,-132,-150,264,300);
+  }else{
+    c.font='italic 1000 245px sans-serif';c.textAlign='center';c.lineWidth=12;
+    c.strokeStyle='#180707';c.strokeText(value,0,85);c.fillStyle='#ffe089';c.fillText(value,0,85);
   }
   c.restore();
 }
-function frameMiddle(progress,limited){
-  const close=limited?.78:1-(1-progress)**3;
-  c.save();
-  for(const side of [-1,1]){
-    c.save();
-    c.translate(280,99);c.scale(side,1);
-    const tip=47+(1-close)*79;
-    const shade=c.createLinearGradient(tip,0,265,0);
-    shade.addColorStop(0,'#1a1223dc');shade.addColorStop(.24,'#241226c7');shade.addColorStop(1,'#090b1a24');
-    const jaw=new Path2D();
-    jaw.moveTo(280,-94);jaw.lineTo(tip+49,-94);jaw.lineTo(tip,-48);jaw.lineTo(tip,48);
-    jaw.lineTo(tip+49,94);jaw.lineTo(280,94);jaw.closePath();
-    c.fillStyle=shade;c.fill(jaw);
-    const lip=new Path2D();
-    lip.moveTo(tip+52,-91);lip.lineTo(tip,-48);lip.lineTo(tip,-29);
-    lip.moveTo(tip,29);lip.lineTo(tip,48);lip.lineTo(tip+52,91);
-    c.lineWidth=7;c.strokeStyle='#4d2338';c.stroke(lip);
-    c.lineWidth=3;c.strokeStyle='#ffc486';c.stroke(lip);
-    c.lineWidth=1;c.strokeStyle='#fff9dc';c.stroke(lip);
-    c.restore();
+function flare(x,y,r,tint){
+  c.save();c.translate(x,y);c.scale(r,r);
+  const glow=c.createRadialGradient(0,0,0,0,0,1);
+  glow.addColorStop(0,'white');glow.addColorStop(.22,tint);glow.addColorStop(1,'transparent');
+  c.fillStyle=glow;c.fillRect(-1,-1,2,2);
+  c.fillStyle='white';c.beginPath();
+  for(let i=0;i<8;i++){
+    const radius=i%2?.09:i%4?.82:1.9;
+    c.lineTo(Math.cos(i*Math.PI/4)*radius,Math.sin(i*Math.PI/4)*radius);
+  }
+  c.fill();c.restore();
+}
+function railLights(time,rush,level){
+  c.save();c.globalCompositeOperation='lighter';
+  const tint=level===3?'#ff4b26':level===2?'#ffb343':rush?'#75e6ff':'#aed8ff';
+  const light=c.createRadialGradient(480,293,3,480,293,442);
+  light.addColorStop(0,tint+'b0');light.addColorStop(.42,tint+'17');light.addColorStop(1,'transparent');
+  c.fillStyle=light;c.fillRect(0,0,W,H);
+  for(let i=0;i<84;i++){
+    const phase=(time*(rush?.0014:.00069)+i*.1381)%1;
+    const a=i*2.4,dx=580*Math.cos(a),dy=340*Math.sin(a);
+    const start=.09+.96*phase*phase,end=start+(rush?.38:.14)*phase;
+    c.strokeStyle=i%3?tint:'#fff1ba';c.globalAlpha=phase*(rush?.78:.56);c.lineWidth=.5+i%3;
+    c.beginPath();c.moveTo(480+dx*start,293+dy*start);c.lineTo(480+dx*end,293+dy*end);c.stroke();
   }
   c.restore();
 }
-let reelPositions=null,signalCount=0;
-const reelMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function paint(){
-  c.drawImage(reelTunnel.naturalWidth?reelTunnel:bg,0,0,W,H);
-  c.save();
-  const bed=c.createLinearGradient(0,36,0,158);
-  bed.addColorStop(0,'#0a0917ee');bed.addColorStop(.38,'#201629ba');
-  bed.addColorStop(.69,'#191224b0');bed.addColorStop(1,'#090917ec');
-  c.fillStyle=bed;c.fillRect(145,36,258,122);
-  c.strokeStyle=hot?'#fff4c9':'#827185';c.lineWidth=1;
-  for(const y of [36,158]){
-    c.beginPath();c.moveTo(145,y);c.lineTo(403,y);c.stroke();
-  }
-  c.beginPath();c.rect(145,37,258,120);c.clip();
-  const inRush=Boolean($('cabinet').dataset.service)||$('screen').classList.contains('rushing');
-  const sheen=reelMotion.matches?3:Math.floor(performance.now()/66)%8;
+function paint(time=0,tracks=[]){
+  const rush=!!$('cabinet').dataset.service||$('screen').classList.contains('rushing');
+  const moving=reelPositions&&!reelMotion.matches;
+  if(nightService.naturalWidth){
+    const w=nightService.naturalWidth/2,h=nightService.naturalHeight/2;
+    c.drawImage(nightService,rush?w+2:2,h+2,w-4,h-4,0,0,W,H);
+  }else{c.fillStyle='#13203c';c.fillRect(0,0,W,H)}
+  const shade=c.createLinearGradient(0,0,0,H);
+  shade.addColorStop(0,'#06082074');shade.addColorStop(.42,'#0c041926');shade.addColorStop(1,'#08042070');
+  c.fillStyle=shade;c.fillRect(0,0,W,H);
+  if(moving||particles)railLights(time+particles*18,rush,signalCount);
   for(let lane=0;lane<3;lane++){
-    const position=reelPositions?reelPositions[lane]:digits[lane]-1;
-    const index=Math.floor(position),offset=position-index;
-    for(let neighbor=-1;neighbor<=1;neighbor++){
-      const displacement=offset-neighbor;
-      const y=59+displacement*pitch;
-      if(y>163||y+84<35)continue;
-      const value=strip[(index+neighbor+strip.length)%strip.length];
-      symbol(value,reelX[lane],y,hot,1-.68*Math.min(1,Math.abs(displacement)),hot||inRush,sheen);
+    const x=202+278*lane,pos=reelPositions?.[lane]??digits[lane]-1;
+    const locked=!tracks.length||time>=tracks[lane].stop;
+    const elapsed=time-tracks[lane]?.stop;
+    const kick=locked&&moving&&elapsed<270 ? .13*Math.sin(elapsed*Math.PI/135)*(1-elapsed/270):0;
+    const base=Math.floor(pos);
+    const scale=locked?1.09+kick:1.02;
+    c.save();
+    if(!locked){
+      c.beginPath();c.rect(x-140,0,280,H);c.clip();
     }
-  }
-  c.restore();
-  c.fillStyle=signalCount?'#ffca72':'#98eac5';
-  for(const x of [140,406]){
-    const direction=x===140?1:-1;
-    c.beginPath();c.moveTo(x,94);c.lineTo(x+direction*6,99);c.lineTo(x,104);c.fill();
-  }
-  if(signalCount){
-    for(let i=0;i<3;i++){
-      c.fillStyle=i<signalCount?'#ffe196':'#5c4f55';
-      c.fillRect(242+i*25,154,18,3);
+    for(let i=locked?0:-1;i<=(locked?0:2);i++){
+      const n=strip[(base+i+9)%9],offset=base+i-pos;
+      if(Math.abs(offset)>1.35)continue;
+      c.globalAlpha=Math.max(.06,1-.84*offset*offset);
+      drawSymbol(n,x,269-offset*326,scale*(1-.10*offset*offset),hot);
+    }
+    c.restore();
+    if(locked&&moving){
+      const glint=Math.max(0,Math.cos(elapsed*.009));
+      if(glint>.15)flare(x+66,147,glint*38,'#ffd588');
     }
   }
   if(particles){
-    for(let i=0;i<45;i++){
-      let a=i*2.4,t=particles*(1+i%4);
-      c.fillStyle=['#ffdb91','#bb9cff','#9cffe8'][i%3];
-      c.fillRect(280+Math.cos(a)*t*3,101+Math.sin(a)*t*.94,3,2);
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1-particles/67;
+    for(let i=0;i<66;i++){
+      const r=particles*(4+i%10),a=i*2.4;
+      flare(480+Math.cos(a)*r,275+Math.sin(a)*r*.7,6+i%17,i%2?'#ffe073':'#42c8ff');
     }
+    c.restore();
   }
 }
-
-paint();
+nightService.onload=railSymbols.onload=()=>{if(!reelPositions)paint()};
+nightService.src='./assets/cutins/night-service.webp';
+railSymbols.src='./assets/cutins/rail-symbols.webp';
 const NORMAL_ODDS=18, RUSH_ODDS=7.4, BASE_AWARD=24;
 const rushTiers={
   silver:{label:'銀',spins:8,weight:60},
@@ -572,21 +486,19 @@ document.addEventListener('pointerdown',railSound.prepare,{capture:true,passive:
 document.addEventListener('keydown',railSound.prepare,{capture:true});
 const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cutinMotifs={
-  signal:['0% 0%','#ff7367','#a5203b'],
-  gate:['100% 0%','#e1afff','#80529e'],bridge:['0% 50%','#ffb063','#ab452b'],
-  blackout:['50% 50%','#8af2ef','#296f7e'],switch:['100% 50%','#b3f098','#357963'],
-  express:['0% 100%','#9ae7ff','#2868ac'],gears:['50% 100%','#ffb8b3','#985268'],
-  award:['100% 100%','#ffde85','#a46010']
+  signal:['100% 0%','#ff7367','#a5203b'],eyes:['100% 0%','#fff097','#a5221d'],
+  conductor:['0% 0%','#ffd688','#941b18'],express:['100% 100%','#9ae7ff','#2868ac'],
+  gears:['100% 100%','#ffb8b3','#985268'],award:['0% 100%','#ffde85','#a46010']
 };
 let cutinTimer=0;
 function playCutin(motif,duration=850,side=false){
-  const layer=$('cutin'),[cell,ink,edge]=cutinMotifs[motif]||cutinMotifs.gate;
+  const layer=$('cutin'),[cell,ink,edge]=cutinMotifs[motif]||cutinMotifs.award;
   if(side&&layer.classList.contains('active')&&!layer.hasAttribute('data-side'))return;
   clearTimeout(cutinTimer);
   const train=$('passingTrain');
   train.pause();train.hidden=true;
   if(motif==='express'&&!reduced()){
-    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=11';
+    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=13';
     train.volume=.43;train.muted=!sound||document.hidden;
     train.currentTime=0;
     train.onplaying=()=>{train.hidden=false};
@@ -609,10 +521,15 @@ function playCutin(motif,duration=850,side=false){
     train.onplaying=null;train.pause();train.hidden=true;
   },duration);
 }
-function banner(title,caption,amount='',style='',motif='award'){
-  if(!style.includes('film-title'))playCutin(motif,1000);
+function banner(title,caption,amount='',style='',motif='award',art=''){
+  if(!style.includes('film-title')){
+    const duration=motif==='award'?1750:motif==='gears'?1350:1000;
+    playCutin(motif,duration);
+  }
   if(motif==='award')railSound.cue('award',.47);
   const f=$('fx');f.className='fx';
+  if(art)f.dataset.art=art;
+  else delete f.dataset.art;
   if(style.split(' ').includes('ticket'))punchTicket();
   f.children[0].textContent=caption;f.children[1].textContent=title;f.children[2].textContent=amount;
   void f.offsetWidth;f.className='fx show '+style;
@@ -1156,10 +1073,11 @@ function release(source){
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue,cueAt=duration*.56){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const version='?v=12';
+  const version='?v=13';
   const endFrame=path+'.webp'+version,limited=reduced();
-  const startFrame=/-(win|miss)$/.test(shot)?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
-  const clash=shot.startsWith('switch-');
+  const resultShot=/-(win|miss)$/.test(shot);
+  const startFrame=resultShot?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
+  const clash=shot.startsWith('switch-')||resultShot;
   still.src=limited&&!clash?endFrame:startFrame;
   layer.dataset.shot=shot;
   layer.hidden=false;
@@ -1168,6 +1086,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
     function cue(){
       if(cued)return;
       cued=true;
+      if(resultShot&&(limited||video?.hidden))still.src=endFrame;
       onCue?.();
     }
     function finish(){
@@ -1233,7 +1152,7 @@ function preparePush(){
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src='./assets/films/'+shot.film+'.mp4?v=15';
+      video.src='./assets/films/'+shot.film+'.mp4?v=16';
     }
   }
 }
@@ -1247,7 +1166,7 @@ function stopPushFilm(){
 function showPushShot(phase){
   stopPushFilm();
   const {video,film}=pushShots[phase],limited=reduced();
-  $('pushStill').src='./assets/films/'+film+'.webp?v=15';
+  $('pushStill').src='./assets/films/'+film+'.webp?v=16';
   if(limited)return;
   video.volume=.65;video.muted=!sound||document.hidden;
   video.currentTime=0;
@@ -1331,22 +1250,30 @@ function endReachMusic(){
   delete $('cabinet').dataset.buildup;
   railSound.theme(null);
 }
-async function specialReach(route){
+async function specialReach(p){
   preparePush();
-  const cabinet=$('cabinet');
-  const scene=reachScenes[route]||reachScenes.gate;
-  route=reachScenes[route]?route:'gate';
+  const cabinet=$('cabinet'),route=reachScenes[p.route]?p.route:'gate';
+  const scene=reachScenes[route];
   cabinet.dataset.sp=route;
-  message(scene.start+'　◆　SP','reach');
-  await playFilm(route+'-approach',3250,()=>message(scene.approach,'reach'));
+  delete $('screen').dataset.signalStep;
+  message(scene.start,'reach');
+  banner(scene.title,'','','film-title sp-title','switch',route);
+  await playFilm(route+'-approach',3250,()=>{
+    $('fx').className='fx';
+    message(scene.approach,'reach');
+  },1210);
   if(route==='gate')cabinet.classList.add('drop');
   railSound.cue('step',.61,.86);message(scene.hold,'hit');
   await rest(650);
   cabinet.classList.remove('drop');
   await waitForPush();
   message(scene.strain,'reach');railSound.cue('vibration',.38,.9);
-  await rest(460);
-  hideFilm();paint();
+  reachIntensity('final',.88);
+  // The approach still and the opening of each pair are common to both outcomes.
+  await playFilm(route+(p.win?'-win':'-miss'),2000,()=>{
+    message(p.win?scene.pass:scene.fail,p.win?'hit':'reach');
+  },1090);
+  await rest(200);
 }
 // Each reel traverses the same cyclic strip. Its saved result determines the
 // total travel in advance, so slowing down never swaps the symbol on screen.
@@ -1379,8 +1306,17 @@ async function rollSymbols(p){
   const approach={...center,stop:7660,brake:4050,end:center.end-.46};
   const gold=p.color==='gold';
   const clockLead=p.reach&&(p.route==='clock'||p.clockLead);
-  const scene=reachScenes[p.route]||reachScenes.gate;
+  if(p.reach){
+    // Load the short title cards while the outside symbols are still spinning.
+    const cards=['reach'];
+    if(p.special)cards.push('go',reachScenes[p.route]?p.route:'gate','push');
+    for(const card of cards)new Image().src='./assets/cutins/title-'+card+'.webp';
+  }
   let time=0,clockTick=-1;
+  function depart(){
+    banner('出発進行','','','reachcut','conductor','go');
+    message(gold?'黄金特急、発車！':strongHold(p.color)?'赤信号を突破！':'特別進路、開通！','reach');
+  }
   async function advance(until){
     const from=time,started=performance.now(),limited=reduced();
     await new Promise(resolve=>{
@@ -1401,9 +1337,9 @@ async function rollSymbols(p){
             railSound.theme('reach-pulse-rock');
             reachIntensity('lock',.16);
             $('cabinet').classList.add('showtime');
-            if(p.wasRush)banner('追撃リーチ','◆　夜行特急 RUSH　◆','','reachcut railcut','express');
-            else banner('リーチ','◆　同図柄停止　◆','','reachcut lockcut','signal');
-            message('左右停止　◆　中央に注目','reach');
+            lockMarkers(p.result[0]);
+            banner('リーチ','','','reachcut lockcut','eyes','reach');
+            message(p.wasRush?'追撃リーチ':'リーチ！','reach');
             railSound.cue('lock',.81);
           }
         }
@@ -1417,7 +1353,7 @@ async function rollSymbols(p){
             message(['','第一信号　点灯','第二信号　◆　次が点けば…','第三信号　進路開通'][lamps],'reach');
             railSound.cue('step',.56+lamps*.07,.83+lamps*.18);
             if(lamps===3){
-              banner(gold?'黄金開通':(reachScenes[p.route]||reachScenes.gate).title,'◆　特別進路　◆','',gold?'reachcut goldcut':'reachcut redcut',p.route||'gate');
+              depart();
               railSound.cue('prompt',.58,1.11);
             }
           }
@@ -1431,23 +1367,23 @@ async function rollSymbols(p){
             clockTick=tick;
             reachIntensity('signal'+tick,.24+tick*.18);$('fx').className='fx';
             $('screen').dataset.signalStep=Math.min(tick+1,2);
-            message(tick===3?'信号待ち…':'発車ベルまで　'+(3-tick),'reach');
+            const count=$('countdown');
+            count.textContent=3-tick;
+            if(!limited)count.animate([{transform:'scale(1.7)',opacity:.1},{transform:'scale(.95)',opacity:1},{transform:'scale(1.05)'}],420);
+            message(tick===3?'信号待ち…':'発車ベルまで','reach');
             if(tick<3)railSound.cue('stop',.50,.98+tick*.13);
           }
         }
         if(clockLead&&previous<6400&&time>=6400){
+          $('countdown').textContent='';
           if(p.special){
             $('screen').dataset.signalStep=3;
-            banner(scene.title,'◆　臨時便発車　◆','','reachcut goldcut',p.route||'gate');
+            depart();
             railSound.cue('lock',.69,1.14);
           }else{
             message('ベルは鳴らず　◆　中央図柄へ','reach');
             railSound.cue('drain',.42,.93);
           }
-        }
-        if(p.special&&(strongHold(p.color)||p.express)&&previous<6720&&time>=6720){
-          banner(gold?'金色の終着灯':'赤色の終着灯','◆　終着信号　◆','',gold?'reachcut goldcut':'reachcut redcut','signal');
-          railSound.cue('prompt',.67,gold?1.18:1);
         }
         if(p.reach&&previous<7300&&time>=7300){
           $('fx').className='fx';
@@ -1464,9 +1400,7 @@ async function rollSymbols(p){
           return limited?Math.floor(phase):phase;
         });
         if(!limited||time===until||Math.floor(time/200)!==Math.floor(previous/200)){
-          paint();
-          if(p.wasRush)rushTunnel(time,p.rushLeft===1,limited);
-          if(p.reach&&time>=7300&&time<middleStop)frameMiddle((time-7300)/(middleStop-7300),limited);
+          paint(time,tracks);
         }
         if(time===until)resolve();else requestAnimationFrame(frame);
       }
@@ -1476,32 +1410,32 @@ async function rollSymbols(p){
   signalCount=0;
   if(p.special){
     await advance(6400);
-    if(clockLead)await rest(820);
+    if(clockLead)await rest(reduced()?350:850);
+    else if(!reduced())await rest(230);
     $('fx').className='fx';
     reachIntensity('sp',1);
-    await specialReach(p.route);
-    reachIntensity('final',.82);
-    message('中央図柄に注目','reach');
-  }
-  await advance(middleStop);
+    await specialReach(p);
+  }else await advance(middleStop);
   digits=[...p.result];hot=p.win;reelPositions=null;signalCount=0;
   delete $('screen').dataset.signalStep;
+  $('markers').hidden=true;
   paint();
+  if(p.special){
+    hideFilm();
+    delete $('cabinet').dataset.sp;
+  }
   if(p.reach){
     railSound.resolveReach(p.win);
     $('cabinet').dataset.buildup=p.win?'win':'miss';
     message(p.win?'図柄揃い':'中央図柄 停止',p.win?'hit':'reach');
-    await rest(850);
+    if(!reduced()){
+      $('scene').animate([{transform:'scale(1.5)',filter:'brightness(2.3)'},{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],470);
+    }
+    await rest(1050);
   }else{
     railSound.theme(null);
     railSound.cue('stop',.51,.75);
     await rest(150);
-  }
-  if(p.special){
-    message(p.win?scene.pass:scene.fail,p.win?'hit':'reach');
-    await playFilm((reachScenes[p.route]?p.route:'gate')+(p.win?'-win':'-miss'),2000);
-    hideFilm();
-    delete $('cabinet').dataset.sp;
   }
   if(p.reach&&!p.win)endReachMusic();
 }
@@ -1534,7 +1468,7 @@ async function departureChallenge(judge){
   cabinet.dataset.sp='departure';
   railSound.theme('reach-pulse-rock');
   reachIntensity('sp',.68);
-  departureSign('standby','初当り後の出発信号','RUSH 突入判定','信号待ち');
+  departureSign('standby','RUSH','突入決戦','信号待ち');
   await playFilm('express-signal',3500,()=>railSound.cue('step',.64,.96));
   departureSign('push','出発信号','RUSH 突入判定','PUSHで判定');
   await waitForPush();
@@ -1609,6 +1543,11 @@ async function startSpin(p){
     notice=colorNames[p.color]+'保留　◆　'+(p.vib?'振動予告':'変動開始');
   }
   message(notice,p.vib?'shake reach':'');
+  if(p.wasRush&&p.rushLeft===1){
+    banner('最終決戦','','','reachcut','conductor','last');
+    await rest(reduced()?380:990);
+    $('fx').className='fx';
+  }
   if(p.vib){playCutin('signal',660,true);log('PULSE','変動開始時に振動予告。');railSound.cue('vibration',.75)}
   await rollSymbols(p);
   const result=settle(p);
@@ -1644,8 +1583,8 @@ async function startSpin(p){
       cabinet.classList.remove('prism-lit');
       hideFilm();
     }else{
-      banner('大 当 り','◆　CITY JACKPOT　◆',payout,'prize-prism');
-      await rest(1650);
+      message(payout,'hit');
+      await rest(720);
     }
     for(const [index,part] of result.parts.entries()){
       showMultiplier(part,index);
@@ -1659,7 +1598,7 @@ async function startSpin(p){
     if(result.endedRush){
       message('最終便、終着駅へ');
       await playFilm('express-terminus',3500,()=>{
-        banner('RUSH 終了','最終便 到着','左打ちに戻してください','film-title','switch');
+        banner('終着駅','RUSH 終了','◀ 左打ちに戻してください','film-title terminus','switch','end');
         message('左打ちへ');
       });
       hideFilm();
@@ -1671,6 +1610,8 @@ async function startSpin(p){
   delete $('mult').dataset.bonus;
   $('cabinet').classList.remove('showtime');
   delete $('cabinet').dataset.service;
+  if(result.endedRush)message('通常モード　◀ 左打ち');
+  paint();
   delete $('screen').dataset.hold;
   $('fx').className='fx';render();
 }
