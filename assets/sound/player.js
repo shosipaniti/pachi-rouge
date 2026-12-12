@@ -12,7 +12,7 @@ function createRailSound(getEngine, enabled) {
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3?v=8').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=9').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
