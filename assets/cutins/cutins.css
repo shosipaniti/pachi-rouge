@@ -28,9 +28,12 @@
 [data-signal-step="3"] .route-lights i:last-child{--lens:#ff6357;--glow:#ff4739}
 
 .interlock{position:absolute;inset:0;z-index:2;display:none;background:#11141b;pointer-events:none}
-.cabinet:is(.judging,.latched) .interlock{display:block}
+.cabinet:is(.gathering,.judging,.latched) .interlock{display:block}
+.gathering .interlock{background:transparent}
+.gathering :is(#pushStill,#departureSign,.overlay,.screenmsg){visibility:hidden}
+.interlock button:disabled{pointer-events:none}
 .interlock :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.interlock button{position:absolute;left:17%;top:28%;width:66%;height:47%;min-height:44px;padding:0;border:0;border-radius:22%;background:transparent;touch-action:manipulation;pointer-events:auto}
+.interlock button{position:absolute;left:24%;top:25%;width:52%;height:53%;min-height:44px;padding:0;border:0;border-radius:22%;background:transparent;touch-action:manipulation;pointer-events:auto}
 .interlock button:focus-visible{outline:2px solid #ffdc85;outline-offset:2px}
 #pushCap img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 #pushCap:disabled img{filter:brightness(.76) saturate(.82)}
@@ -184,7 +187,7 @@
   font-size:clamp(10px,2.5cqw,16px);
 }
 @media(prefers-reduced-motion:no-preference){
-  .cabinet.judging .push-call{animation:push-call-land .28s cubic-bezier(.19,.72,.28,1) .34s both}
+  .cabinet.judging .push-call{animation:push-call-land .23s cubic-bezier(.19,.72,.28,1) both}
   @keyframes push-call-land{
     from{opacity:0;transform:translateY(-35%) scale(1.24)}
     63%{opacity:1;transform:translateY(5%) scale(.96)}

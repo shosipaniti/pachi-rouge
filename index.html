@@ -132,7 +132,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=17"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=18"><link rel="preload" as="image" href="./assets/cutins/night-rail.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>プレイコンソール</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NEON DISTRICT</span></div><div class="cabinet" id="cabinet">
@@ -162,7 +162,7 @@
   </div>
   <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong id="stockCount">保留</strong><span id="lamps" class="lamps"></span></div>
   <span class="pilotlamp" aria-hidden="true"></span>
-  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp?v=7" alt="" draggable="false"></button>
+  <button id="pushCap" aria-label="中央のPUSHボタンを押す" disabled><img src="./assets/cutins/relay-rest.webp?v=8" alt="" draggable="false"></button>
   <button id="handle" aria-label="右の発射ハンドル、長押しで連射"><span>長押しで発射</span></button>
 </div>
 <div class="cabreadout"><strong id="gateName">左打ち・ヘソ</strong><span id="shotCount"></span><span>出玉 <b id="mult" class="mult"></b></span></div><div class="feed"><label>打ち方 <select id="aim"><option value="auto">自動</option><option value="left">左打ち</option><option value="right">右打ち</option></select></label><label><input type="checkbox" id="burst"> 入賞まで連射</label><span id="ballCost"></span></div><div class="control"><div class="bet"><small>BET</small><button class="step" id="minus" aria-label="ベットを下げる">−</button><b id="bet"></b><button class="step" id="plus" aria-label="ベットを上げる">＋</button></div><button class="shoot" id="shoot"><i data-icon="launch"></i><span id="action">発射する</span><kbd>SPACE</kbd></button></div><div class="goal-action" id="goalAction" hidden><span id="goalStatus"></span><button id="openDraft" type="button" hidden>装備を選ぶ</button><button id="roundEnd" type="button"></button></div></section>
@@ -1231,7 +1231,7 @@ function preparePush(){
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src='./assets/films/'+shot.film+'.mp4?v=14';
+      video.src='./assets/films/'+shot.film+'.mp4?v=15';
     }
   }
 }
@@ -1244,16 +1244,47 @@ function stopPushFilm(){
 }
 function showPushShot(phase){
   stopPushFilm();
-  const {video,film,cap}=pushShots[phase],limited=reduced();
-  $('pushStill').src='./assets/films/'+film+'.webp?v=14';
-  $('pushCap').firstElementChild.src='./assets/cutins/'+(limited?(phase==='strike'?'relay-pressed':'relay-ready'):cap)+'.webp?v=7';
+  const {video,film}=pushShots[phase],limited=reduced();
+  $('pushStill').src='./assets/films/'+film+'.webp?v=15';
   if(limited)return;
   video.volume=.65;video.muted=!sound||document.hidden;
   video.currentTime=0;
   video.onplaying=()=>{video.hidden=false};
   video.onerror=()=>{video.hidden=true};
   video.play().catch(()=>{
-    if(video.onplaying&&!video.muted){video.muted=true;video.play().catch(()=>{})}
+    if(!video.onplaying||video.muted)return;
+    video.muted=true;
+    video.play().catch(()=>{video.hidden=true});
+  });
+}
+function setPushCap(phase){
+  const still=phase==='strike'?'relay-pressed':'relay-ready';
+  const name=reduced()?still:pushShots[phase].cap;
+  $('pushCap').firstElementChild.src='./assets/cutins/'+name+'.webp?v=8';
+}
+// Synchronize the prompt to the four caps merging in the ready film.
+function waitForFusion(){
+  const {video}=pushShots.ready;
+  const fusionTime=2.22;
+  if(reduced())return;
+  return new Promise(resolve=>{
+    function finish(){
+      clearTimeout(timeout);
+      video.removeEventListener('timeupdate',check);
+      video.removeEventListener('error',finish);
+      if(video.currentTime<fusionTime){
+        stopPushFilm();
+        railSound.cue('prompt',.72);
+      }
+      resolve();
+    }
+    function check(){
+      if(video.currentTime>=fusionTime)finish();
+    }
+    const timeout=setTimeout(finish,3500);
+    video.addEventListener('timeupdate',check);
+    video.addEventListener('error',finish);
+    if(video.error)finish();
   });
 }
 // The timed fallback and the PUSH button both advance the same saved spin.
@@ -1262,8 +1293,11 @@ async function waitForPush(){
   const controls=[$('pushCap'),$('screenPush')];
   preparePush();
   reachIntensity('push',.05);
+  cabinet.classList.add('gathering');
   showPushShot('ready');
-  cabinet.classList.add('judging');
+  await waitForFusion();
+  setPushCap('ready');
+  cabinet.classList.replace('gathering','judging');
   if(reduced())railSound.cue('prompt',.72);
   message('押せ！');
   for(const button of controls)button.disabled=false;
@@ -1273,17 +1307,18 @@ async function waitForPush(){
       for(const button of controls)button.removeEventListener('click',finish);
       resolve();
     };
-    const timer=setTimeout(finish,3500);
+    const timer=setTimeout(finish,reduced()?3500:2400);
     for(const button of controls)button.addEventListener('click',finish);
   });
   for(const button of controls)button.disabled=true;
   cabinet.classList.replace('judging','latched');
   reachIntensity('strike',1);
+  setPushCap('strike');
   showPushShot('strike');
   if(reduced())railSound.cue('relay',.75);
-  await rest(reduced()?280:850);
+  await rest(reduced()?280:880);
   stopPushFilm();
-  $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=7';
+  $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=8';
   cabinet.classList.remove('latched');
 }
 function reachIntensity(stage, level){
