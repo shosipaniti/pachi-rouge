@@ -334,7 +334,12 @@
   filter:drop-shadow(0 3px 3px #290d53) drop-shadow(0 0 10px #fff4ad)
 }
 @media(prefers-reduced-motion:no-preference){
-  #returnSymbol{animation:return-strike 1.58s ease-out both}
+  #returnSymbol{animation:return-strike 1.58s ease-out both,return-tremor 76ms linear .25s 7}
+  @keyframes return-tremor{
+    0%,100%{translate:0 0}
+    25%{translate:-4% 1.6%}
+    75%{translate:4% -1.6%}
+  }
   @keyframes return-strike{
     0%{transform:translate(-50%,-50%) scale(.14) rotate(-42deg)}
     19%{transform:translate(-50%,-50%) scale(1.33) rotate(7deg);filter:brightness(1.8)}
