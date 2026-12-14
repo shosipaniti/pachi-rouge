@@ -326,3 +326,20 @@
     100%{opacity:0}
   }
 }
+
+#returnSymbol{
+  position:absolute;z-index:2;left:50%;top:50%;width:34%;aspect-ratio:264/300;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:url(./rail-symbols.webp) var(--symbol-x) 100%/900% 300% no-repeat;
+  filter:drop-shadow(0 3px 3px #290d53) drop-shadow(0 0 10px #fff4ad)
+}
+@media(prefers-reduced-motion:no-preference){
+  #returnSymbol{animation:return-strike 1.58s ease-out both}
+  @keyframes return-strike{
+    0%{transform:translate(-50%,-50%) scale(.14) rotate(-42deg)}
+    19%{transform:translate(-50%,-50%) scale(1.33) rotate(7deg);filter:brightness(1.8)}
+    36%{transform:translate(-50%,-50%) scale(.95) rotate(-3deg)}
+    85%{transform:translate(-50%,-50%) scale(1.05)}
+    100%{transform:translate(-50%,-50%) scale(1.7);filter:brightness(2)}
+  }
+}
