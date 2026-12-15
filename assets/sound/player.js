@@ -6,13 +6,13 @@ function createRailSound(getEngine, enabled) {
   const jackpot = 'jackpot-rock';
   const themes = ['spin-normal-rock', reach, counter, 'spin-rush', jackpot];
   const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
-    'stop', 'step', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui', 'jackpot-siren'];
+    'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const job = fetch('./assets/sound/' + name + '.mp3?v=9').then(response => {
+      const job = fetch('./assets/sound/' + name + '.mp3?v=10').then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(bytes => engine.context.decodeAudioData(bytes)).then(buffer => {
@@ -103,8 +103,8 @@ function createRailSound(getEngine, enabled) {
         const {context, bus} = engine, now = context.currentTime;
         const sweep = context.createOscillator(), hit = context.createGain();
         sweep.type = 'sine';
-        sweep.frequency.setValueAtTime(230, now);
-        sweep.frequency.exponentialRampToValueAtTime(450, now + .032);
+        sweep.frequency.setValueAtTime(465, now);
+        sweep.frequency.exponentialRampToValueAtTime(92, now + .028);
         hit.gain.setValueAtTime(.13, now);
         hit.gain.exponentialRampToValueAtTime(.0001, now + .052);
         sweep.connect(hit).connect(bus);
