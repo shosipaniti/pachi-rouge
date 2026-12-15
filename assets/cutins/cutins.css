@@ -445,7 +445,7 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
   .grid{display:flex;flex-direction:column;align-items:stretch;gap:10px}
   .left,.sidebar{width:100%}
   .top{height:46px}
-  .heading{margin:6px 4px}
+  .heading{margin:3px 4px}
   .heading h1{font-size:14px}
   .stats{display:grid;grid-template-columns:1.19fr 1.19fr .91fr 1.21fr;gap:0;margin:0 0 7px;border-radius:8px}
   .stat{padding:6px 1px;display:grid;place-items:center;text-align:center;border-left:1px solid #45374c}
@@ -455,9 +455,9 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
   .stat .value{font-size:clamp(10px,calc(4.4vw - max(0,var(--digits) - 6)*.36vw),21px);white-space:nowrap}
   .stat .unit{font-size:9px;margin-left:2px}
   .machine{padding:3px 3px 7px}
-  .machhead{padding:2px 6px;margin:0 0 2px}
+  .machhead{padding:0 6px;margin:0 0 2px}
   .machine .cabreadout{margin-top:5px}
-  .machine .control{margin-top:6px}
+  .machine .control{margin-top:4px}
   .machine .shoot{height:55px}
 }
 
@@ -499,3 +499,88 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
   .machine .shoot kbd{display:none}
 }
 .draft-card .upgrade{display:inline-block;font-weight:bold;color:var(--item-color);white-space:nowrap}
+
+/* Night Express: station signals and the midnight crossing. */
+.cue-select{display:flex;align-items:center;gap:7px;font:700 11px system-ui;color:#ffe1aa}
+.cue-select select{max-width:42vw;height:32px;padding:0 6px;border:1px solid #8c724e;border-radius:6px;color:#fff5d4;background:#231c30;font:700 12px system-ui}
+.cabinet[data-alert]{--alarm:#ff1538;--flame:#ff695e;box-shadow:0 0 24px var(--alarm)}
+.cabinet[data-alert="gold"]{--alarm:#ffae13;--flame:#ffed84}
+.cabinet[data-alert] .screen{box-shadow:0 0 2.9cqw var(--alarm);border-color:var(--flame)}
+.cabinet[data-alert] .crown{color:white;text-shadow:0 0 1.2cqw var(--flame),0 0 2.6cqw var(--alarm)}
+.cabinet[data-alert] .rim-lamps{--lens:var(--flame)}
+.cabinet[data-alert] .pilotlamp{background:radial-gradient(ellipse,#fff,var(--flame) 34%,transparent 75%);box-shadow:0 0 4cqw var(--alarm)}
+.cabinet[data-alert]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:4;border-radius:4%;
+  box-shadow:inset 0 0 2cqw var(--flame),inset 0 0 7cqw var(--alarm);
+  background:linear-gradient(90deg,var(--alarm),transparent 9% 91%,var(--alarm));
+}
+.cabinet.backclock .crown{color:transparent;text-shadow:none}
+.cabinet.backclock .crown::after{
+  content:"";position:absolute;height:130%;aspect-ratio:1;border:2px solid #ffe3a0;border-radius:50%;
+  background:linear-gradient(#ffefc7 0 0) center 18%/7% 42% no-repeat,linear-gradient(90deg,#ffe5b4 0 0) 82% center/39% 7% no-repeat,#190d24;
+  box-shadow:0 0 2cqw #ffba49
+}
+.cabinet.power-off::after{
+  content:"";position:absolute;inset:0;background:#020207;z-index:8;border-radius:4%;pointer-events:none;
+}
+.cabinet.power-off.headlights::after{
+  background:radial-gradient(ellipse 7% 1% at 42% 40%,#fffce0,transparent),
+    radial-gradient(ellipse 7% 1% at 58% 40%,#fffce0,transparent),
+    radial-gradient(circle at 42% 40%,white .8%,#b8dcff 2%,#3568cd60 6%,transparent 14%),
+    radial-gradient(circle at 58% 40%,white .8%,#b8dcff 2%,#3568cd60 6%,transparent 14%),#020207;
+}
+#spotlight:not([hidden]){
+  position:absolute;z-index:2;inset:0;pointer-events:none;
+  background:
+    repeating-conic-gradient(#ffde8642 0deg 1deg,transparent 1deg 8deg),
+    radial-gradient(ellipse,#ffe6b6,#b32802 46%,#1c0411 77%)
+}
+.screen:has(#spotlight:not([hidden])) :is(.overlay,.screenmsg){opacity:0}
+#spotlight::after{
+  content:"";position:absolute;inset:4% 26.5%;clip-path:polygon(6% 0,100% 0,100% 100%,0 100%,0 45%,6% 34%);
+  background:url(./rail-symbols.webp) 75% 0 / 900% 300% no-repeat
+}
+#crossbar:not([hidden]){position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+#crossbar i{
+  position:absolute;top:22%;left:1%;width:53%;height:9%;transform:rotate(6deg);transform-origin:0 center;
+  background:linear-gradient(#fff7dcaa,transparent 36%,#0004 80%,#160504a0),repeating-linear-gradient(116deg,#ffb32c 0 4.1cqw,#1b1320 4.2cqw 8.3cqw);
+  border:1px solid #f2c591;box-shadow:0 .55cqw #351719,0 1cqw 2cqw #050209
+}
+#crossbar i+i{left:auto;right:1%;transform-origin:100% center;transform:rotate(-6deg)}
+#crossbar i::before{content:"";position:absolute;left:3%;height:137%;top:-18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff7d3,#ff2d1d 42%,#540320 68%);box-shadow:0 0 2cqw #ff291a}
+#crossbar i+i::before{left:auto;right:3%}
+.cabinet[data-driver]{--driver:#dcf9ff}
+.cabinet[data-driver=red]{--driver:#ff2135}
+.cabinet[data-driver=gold]{--driver:#ffbf1b}
+.cabinet[data-driver] #cutin{box-shadow:inset 0 0 5cqw var(--driver);--ink:var(--driver)!important}
+.cabinet[data-driver] #cutin i{mix-blend-mode:screen}
+.cabinet[data-driver] #cutin::after{box-shadow:inset 0 0 5cqw var(--driver);background-color:color-mix(in srgb,var(--driver) 18%,transparent)}
+.cabinet.heartbeat #film{filter:brightness(.46) saturate(.45)}
+.cabinet.heartbeat #markers{visibility:hidden}
+.cabinet #fx.show.multiplier.spectrum b{background-image:linear-gradient(105deg,#ffd97e 22%,#ff8d97 37%,#fff9a4 45%,#81ffe3 55%,#95bdff 65%,#ffafe1 78%)}
+.advance-sign:not([hidden]){
+  position:absolute;z-index:5;top:6%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  padding:1cqw 6cqw;border-block:1px solid #ffe5ac;color:#fff9da;
+  font:900 4.55cqw/1.5 "Noto Serif CJK JP",serif;letter-spacing:.04em;text-shadow:0 .4cqw #8a340a,0 0 1cqw #ff9e24;
+  background:linear-gradient(95deg,#51204a,#911638,#361452,#074766);box-shadow:0 0 2cqw #ffdb6f
+}
+@media(prefers-reduced-motion:no-preference){
+  .cabinet[data-alert]::after{animation:signal-fade .62s ease-out both}
+  .cabinet[data-alert=gold]::after{animation:signal-gold .94s ease-out both}
+  @keyframes signal-fade{from{opacity:1}to{opacity:.16}}
+  @keyframes signal-gold{from{opacity:1}to{opacity:.12}}
+  .cabinet.backclock .crown::after{animation:clock-back .89s ease-in-out both}
+  @keyframes clock-back{to{transform:rotate(-265deg)}}
+  .cabinet.power-off.headlights::after{animation:approaching 1.49s ease-in both}
+  @keyframes approaching{0%,26%{filter:brightness(0)}85%{filter:brightness(.9)}100%{filter:brightness(2.8)}}
+  #spotlight:not([hidden]){animation:seven-impact .64s ease-out both}
+  @keyframes seven-impact{0%{transform:scale(2);filter:brightness(2)}52%{transform:scale(1)}78%{transform:scale(1.12)}}
+  #crossbar i{animation:barrier-left .7s cubic-bezier(.5,0,.6,1.35) both}
+  #crossbar i+i{animation-name:barrier-right}
+  @keyframes barrier-left{from{transform:rotate(-86deg)}}
+  @keyframes barrier-right{from{transform:rotate(86deg)}}
+  .cabinet.heartbeat #film{animation:heartbeat .73s .08s ease-out 2}
+  @keyframes heartbeat{10%{transform:scale(1.06);filter:brightness(.8)}35%{transform:scale(1.01)}}
+  .advance-sign:not([hidden]){animation:announce .42s ease-out both}
+  @keyframes announce{from{transform:translate(-50%,-110%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+}

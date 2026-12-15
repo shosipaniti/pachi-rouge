@@ -4,8 +4,8 @@ function createRailSound(getEngine, enabled) {
   const samples = new Map(), loading = new Map(), offsets = new Map();
   const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
   const jackpot = 'jackpot-rock';
-  const themes = ['spin-normal-rock', reach, counter, 'spin-rush', jackpot];
-  const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
+  const themes = ['spin-normal-rock', reach, counter, 'spin-rush', 'rush-final', jackpot];
+  const effects = ['outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
   let idleTimer;
@@ -64,11 +64,11 @@ function createRailSound(getEngine, enabled) {
     const now = engine.context.currentTime;
     let offset = offsets.get(name) || 0;
     if (name === reach && music) {
-      const bar = 4 * 60 / (music.name === 'spin-rush' ? 172 : 160);
+      const bar = 4 * 60 / (['spin-rush', 'rush-final'].includes(music.name) ? 172 : 160);
       offset = (position(music, now) % bar) / bar * 4 * beat;
     }
     halt(.24);
-    const base = loop(buffer, name === jackpot || name === 'spin-rush' ? .40 : .31, now, offset);
+    const base = loop(buffer, [jackpot, 'spin-rush', 'rush-final'].includes(name) ? .40 : .31, now, offset);
     const layers = [base];
     if (extra) layers.push(loop(extra, intensity * .35, now, offset));
     music = {source:base.source, layers, offset, start:now, name};
