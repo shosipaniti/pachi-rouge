@@ -296,17 +296,52 @@
   background:linear-gradient(90deg,transparent,#041124ed 24% 76%,transparent);
   color:#e7f2ff
 }
+/* The title and both captions share the same optical axis. */
 .cabinet #fx.show:is(.prize-prism,.multiplier){
-  inset:50% 0 auto;text-align:center;border:none;padding:3% 1%;
-  background:linear-gradient(transparent,#05051bbb 27% 75%,transparent);
+  inset:50% 0 auto;text-align:center;border:0;padding:2% 1%;transform:translateY(-50%);animation:none;
+  background:linear-gradient(transparent,#100820e3 22% 78%,transparent)
 }
 .cabinet #fx.show.multiplier::before{
-  background:url(./title-boost.webp) 10% center/20% auto no-repeat;opacity:1;animation:none;
+  inset:0;background:linear-gradient(90deg,transparent,var(--accent),transparent) center 9%/74% 1px no-repeat,
+    linear-gradient(90deg,transparent,var(--accent),transparent) center 91%/74% 1px no-repeat;
+  opacity:.94;animation:none
 }
-.cabinet #fx.show.multiplier b{margin-left:17%;font-size:13cqw}
-.cabinet #fx.show.prize-prism b{font-size:10cqw}
-.cabinet #fx.show:is(.multiplier,.prize-prism) b{color:#fff;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
-.cabinet #fx.show:is(.multiplier,.prize-prism) :is(small,em){display:block;font-weight:900;font-style:normal;font-size:3.25cqw}
+.cabinet #fx.show:is(.multiplier,.prize-prism) b{
+  font-size:min(15cqw,calc(111cqw / var(--title-length)));
+  font-family:Arial,"Noto Sans CJK JP",sans-serif;font-style:normal;
+  line-height:1.27;font-weight:1000;letter-spacing:0;font-variant-numeric:tabular-nums;
+  color:#fff;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;
+  -webkit-text-stroke:.02em #fff3bd9c;white-space:nowrap
+}
+.cabinet #fx.show.prize-prism b{
+  font-size:min(12cqw,calc(106cqw / var(--title-length)));
+  background-image:linear-gradient(180deg,#ffaf35 10%,#fffdd6 29%,#ffcd50 46%,#fa9129 52%,#ffdf66 69%,#fffcea 84%);
+  filter:drop-shadow(0 .06em 0 #6c2114) drop-shadow(0 .11em 0 #300824) drop-shadow(0 0 .2em #ff914066)
+}
+.cabinet #fx.show:is(.multiplier,.prize-prism) :is(small,em){
+  display:block;font:900 3.6cqw/1.65 system-ui;letter-spacing:.035em
+}
+.cabinet #fx.show.multiplier small{color:var(--source-color)}
+.cabinet #fx.show.prize-prism small{letter-spacing:.21em;padding-left:.21em;color:#ffdfac}
+.cabinet #fx.show.prize-prism small:before,.cabinet #fx.show.prize-prism small:after{content:"✦";margin:0 1.7cqw}
+.cabinet.counting #pushCap{filter:drop-shadow(0 0 1.7cqw #ff401e)}
+.cabinet.counting #pushCap:after{
+  content:"合計を表示";position:absolute;top:85%;padding:.4cqw 2cqw;
+  font:900 2.9cqw/1.3 system-ui;color:#fff2c8;border:1px solid #f6cd77;background:#730919;border-radius:1cqw
+}
+.cabinet.collected #fx.show.prize-prism b{
+  background-image:linear-gradient(105deg,#ffd571 10%,#ff9d9d 26%,#ffe783 42%,#93ffdf 58%,#98d9ff 73%,#ffafe1 90%)
+}
+@media(prefers-reduced-motion:no-preference){
+  .cabinet.collected #fx.show.prize-prism b{animation:stamp .42s ease-out both}
+  .cabinet.collected #fx.show.prize-prism:before{
+    content:"";position:absolute;inset:-60% 0;z-index:-1;
+    background:repeating-conic-gradient(#ffe5a9ad 0 .5deg,transparent 1deg 8deg);
+    mask-image:radial-gradient(ellipse,transparent 34%,black 60%,transparent 75%);
+    animation:prize-ring .85s ease-out both
+  }
+  @keyframes prize-ring{from{transform:scale(.6)}to{transform:scale(1.32);opacity:0}}
+}
 @media(prefers-reduced-motion:no-preference){
   #markers:before,#markers:after{animation:lock-foil .23s ease-out both}
   .cabinet #fx.show[data-art] b{animation:stamp .36s cubic-bezier(.15,.71,.19,1) both}
@@ -348,3 +383,119 @@
     100%{transform:translate(-50%,-50%) scale(1.7);filter:brightness(2)}
   }
 }
+
+/* Night service — center the glass independently of the two instrument panels. */
+:root{--panel:#141424;--line:#393349;--dim:#bcb7cc;--gold:#ffda95}
+body{background:radial-gradient(ellipse at 50% 5%,#39254677,transparent 69%),linear-gradient(#09091ad9,#070716ee),url(./night-service.webp) left bottom/200% auto fixed,#0d0a16}
+header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
+.top{height:54px}
+.heading h1{font:900 18px "Noto Serif CJK JP",serif;color:#ffe6b3;letter-spacing:.13em}
+.round{letter-spacing:.08em;color:#ffe6b3}
+.machine{padding:6px;border:1px solid #8f7967;border-radius:16px;background:linear-gradient(100deg,#3f3246,#120f1e 8% 92%,#3f3246);box-shadow:0 12px 30px #060418af,inset 0 0 0 3px #140d1c}
+.machhead{background:transparent;margin:0 0 4px;border:0;padding:4px 9px}
+.machineid{color:#f6d69f;letter-spacing:.22em}
+.cabreadout{margin-top:6px;min-height:30px;background:#0b0c19;border-color:#483746}
+.cabinet .reserve{border-color:#8c724e;border-radius:24px;background:linear-gradient(#322034,#0f0b19);color:#ffebc0}
+.cabinet .crown{font-style:normal;letter-spacing:.08em;padding-left:.08em}
+.cabinet .mode{letter-spacing:.08em;padding-inline:3.5%}
+.cabinet .screenmsg strong{display:inline-block}
+#film[data-shot="jackpot-reveal"] :is(video,img){object-fit:fill}
+#pushCap:disabled img{filter:brightness(.93) saturate(1.19)}
+.shoot,.shoot:hover{
+  color:#fff3d7;background:linear-gradient(#ff7865 0%,#c52439 15%,#a70c26 57%,#e63835 98%);
+  border:1px solid #ffd084;border-bottom:3px solid #b97342;border-radius:9px;
+  box-shadow:inset 0 0 0 2px #780b2790,inset 0 0 16px #ffaa4c44,0 3px 8px #070415;
+  text-shadow:0 2px 1px #6f1423
+}
+.shoot kbd{color:#ffdfba;border-color:#e5b595}
+.shoot:enabled:hover{filter:brightness(1.14)}
+.shoot:enabled:active,.firing .shoot{transform:translateY(1px);box-shadow:inset 0 2px 7px #620d26}
+.shoot:disabled{background:#343040;border-color:#514b5a;color:#b4adbb;box-shadow:none;text-shadow:none}
+.panel,.logbox,.stats{background:linear-gradient(115deg,#211d32f5,#10111ef5);border:1px solid #4c4159;border-radius:12px}
+.stats{overflow:hidden}
+.stat{border:0;border-radius:0;background:transparent;min-width:0}
+.stat .value{color:var(--c);letter-spacing:-.03em}
+.panelhead,.loghead{background:linear-gradient(90deg,#35243b,#25223520)}
+.panelhead h2,.loghead h2{color:#ffe0a8}
+@media(min-width:980px){
+  main.wrap{
+    --stage:clamp(381px,min(51vw,80svh - 194px),700px);
+    display:grid;grid-template-columns:minmax(0,1fr) var(--stage) minmax(0,1fr);
+    grid-template-rows:auto auto 1fr auto;column-gap:clamp(12px,1.45vw,24px);row-gap:12px;
+    align-items:start;max-width:calc(var(--stage) + 810px);margin:14px auto 0;padding-inline:20px
+  }
+  .grid,.left{display:contents}
+  .machine{grid-area:1/2/4/3}
+  .heading{grid-area:1/1;display:flex;margin:0;padding:6px 1px;flex-wrap:wrap;gap:5px}
+  .stats{grid-area:2/1;grid-template-columns:1fr;gap:0;margin:0}
+  .stat{padding:13px 14px;border-bottom:1px solid #49415987}
+  .stat:last-child{border:0}
+  .stat .value{font-size:clamp(16px,calc(29px - (var(--digits) - 6)*1.6px),26px)}
+  .logbox{grid-area:3/1;margin:0;align-self:start}
+  .logs{height:clamp(135px,25svh,310px)}
+  .sidebar{grid-area:1/3/4/4;min-width:0}
+  .sidebar .goal{order:-1}
+  footer{grid-area:4/1/5/-1}
+  .control{margin:6px 0 0}
+  .feed{margin-top:6px}
+  .feed label{display:flex;align-items:center;gap:4px}
+}
+@media(max-width:979px){
+  main.wrap{max-width:clamp(470px,80svh - 254px,662px);padding:0 6px}
+  .grid{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .left,.sidebar{width:100%}
+  .top{height:46px}
+  .heading{margin:6px 4px}
+  .heading h1{font-size:14px}
+  .stats{display:grid;grid-template-columns:1.19fr 1.19fr .91fr 1.21fr;gap:0;margin:0 0 7px;border-radius:8px}
+  .stat{padding:6px 1px;display:grid;place-items:center;text-align:center;border-left:1px solid #45374c}
+  .stat:first-child{border:0}
+  .stat .stat-icon{display:none}
+  .stat .meta{font-size:clamp(9px,2.35vw,12px);letter-spacing:0;white-space:nowrap}
+  .stat .value{font-size:clamp(10px,calc(4.4vw - max(0,var(--digits) - 6)*.36vw),21px);white-space:nowrap}
+  .stat .unit{font-size:9px;margin-left:2px}
+  .machine{padding:3px 3px 7px}
+  .machhead{padding:2px 6px;margin:0 0 2px}
+  .machine .cabreadout{margin-top:5px}
+  .machine .control{margin-top:6px}
+  .machine .shoot{height:55px}
+}
+
+/* Equipment tickets */
+#dialog:has(.draft-card){
+  width:440px;max-width:94vw;padding:0 14px 12px;
+  background:linear-gradient(#201a31,#111122);border-color:#bb9862;border-radius:15px;
+  box-shadow:inset 0 0 0 3px #0a0918,0 16px 60px #05030bce
+}
+#dialog:has(.draft-card) #dialogtitle{
+  margin:0 -14px;padding:36px 14px 12px;border-bottom:1px solid #b89755;
+  background:linear-gradient(0deg,#100c24 2%,transparent 100%),url(./night-service.webp) right 84%/200% auto no-repeat;
+  text-shadow:0 1px 6px #08010f,0 0 4px #08010f;color:#fff5cf;
+  font:900 clamp(16px,4.6vw,21px)/1.5 "Noto Serif CJK JP",serif;letter-spacing:.06em
+}
+#dialog:has(.draft-card) p{margin:10px 0;font-size:12px;color:#dfdbeb}
+#dialog .draft-card{
+  position:relative;grid-template-columns:1fr auto;gap:4px 10px;
+  background:linear-gradient(108deg,color-mix(in srgb,var(--item-color) 11%,#151522),#181527);
+  border-color:color-mix(in srgb,var(--item-color) 40%,#28283f);
+  border-left:4px solid var(--item-color);border-radius:7px;padding:12px 9px
+}
+#dialog .draft-card strong{font-size:14px}
+#dialog .draft-card small{display:inline-block;white-space:nowrap;margin-left:3px}
+#dialog .draft-card span{grid-column:1;line-height:1.5}
+#dialog .draft-card b{
+  grid-area:1/2/3/3;min-width:59px;max-width:66px;justify-content:center;
+  align-content:center;flex-wrap:wrap;border-left:1px dashed #b8a18d6b;padding-left:6px
+}
+#dialog .draft-card:focus-visible{outline:2px solid #ffe4a8;outline-offset:1px}
+#dialog .draft-card:enabled:hover{background:color-mix(in srgb,var(--item-color) 18%,#121220)}
+#dialog:has(.draft-card) .minor{min-height:44px}
+#dialog [data-skip-draft]{color:#ffdf9a;border-color:#816449;background:#2b2226}
+#dialog:has(.draft-card) #dialogok{margin-top:4px;border-color:transparent;background:transparent}
+@media(max-height:740px) and (min-width:980px){
+  main.wrap{margin-top:6px}
+  .machine .machhead{padding:1px 9px}
+  .top{height:47px}
+  .machine .shoot kbd{display:none}
+}
+.draft-card .upgrade{display:inline-block;font-weight:bold;color:var(--item-color);white-space:nowrap}
