@@ -7,12 +7,14 @@ function createRailSound(getEngine, enabled) {
   const themes = ['spin-normal-rock', reach, counter, 'spin-rush', jackpot];
   const effects = ['launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
+  const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
+  let idleTimer;
   let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const version = name === jackpot ? 11 : 10;
+      const version = updated.has(name) ? 12 : 10;
       const job = fetch('./assets/sound/' + name + '.mp3?v=' + version).then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
@@ -62,9 +64,10 @@ function createRailSound(getEngine, enabled) {
     const now = engine.context.currentTime;
     let offset = offsets.get(name) || 0;
     if (name === reach && music) {
-      offset = position(music, now) % (4 * beat);
+      const bar = 4 * 60 / (music.name === 'spin-rush' ? 172 : 160);
+      offset = (position(music, now) % bar) / bar * 4 * beat;
     }
-    halt(.15);
+    halt(.24);
     const base = loop(buffer, name === jackpot || name === 'spin-rush' ? .40 : .31, now, offset);
     const layers = [base];
     if (extra) layers.push(loop(extra, intensity * .35, now, offset));
@@ -76,9 +79,21 @@ function createRailSound(getEngine, enabled) {
     if (layer) layer.gain.gain.setTargetAtTime(value * .35, engine.context.currentTime, .07);
   }
   function theme(name) {
+    clearTimeout(idleTimer);
+    idleTimer = undefined;
     if (desired !== name && (name === reach || name === jackpot)) offsets.delete(name);
     desired = name;
     sync();
+  }
+  // The game calls this only once the last result, hold and ball have cleared.
+  // Leave the playing loop intact until the next shot or the end of the minute.
+  function idle() {
+    if (!desired || idleTimer !== undefined) return;
+    idleTimer = setTimeout(() => {
+      idleTimer = undefined;
+      desired = null;
+      halt(1.2);
+    }, 60000);
   }
   function resolveReach(won) {
     tension(0);
@@ -124,5 +139,5 @@ function createRailSound(getEngine, enabled) {
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     source.start(context.currentTime + delay);
   }
-  return {prepare, cue, sync, theme, tension, resolveReach};
+  return {prepare, cue, sync, theme, idle, tension, resolveReach};
 }

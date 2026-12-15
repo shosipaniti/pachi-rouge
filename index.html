@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=23"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=24"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">PACHI<i>//</i>BYTE</div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>運行状況</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><span class="machineid">NIGHT EXPRESS</span></div><div class="cabinet" id="cabinet">
@@ -144,7 +144,7 @@
       <div id="departureSign" aria-hidden="true" hidden><small></small><strong></strong><b></b><span id="entryTicket"></span></div>
       <div id="cutin" aria-hidden="true"><i></i><video id="passingTrain" muted playsinline preload="none" hidden></video></div>
       <i id="markers" hidden aria-hidden="true"><i id="returnSymbol" hidden></i></i>
-      <i id="countdown" aria-hidden="true"></i>
+      <canvas id="countdown" width="420" height="420" aria-hidden="true"></canvas>
       <div class="route-lights" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="interlock">
         <img id="pushStill" alt="" draggable="false">
@@ -171,7 +171,7 @@
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備ショップ</h2><span class="micro">ITEM SHOP</span></div><div class="panelbody"><div class="shopnote"><span>出発前・クリア時に装備を1つ購入</span><b id="ticketcount"></b></div><div id="draftCards"></div><p class="effect" id="reliefStatus" hidden></p><p id="rushRates"></p><div class="items" id="items"></div></div></section><section class="panel goal"><div><label for="progress">ラウンド目標の達成率</label><b id="percent"></b></div><progress id="progress" max="100"></progress></section></aside></div>
 <footer><span>PACHI//BYTE &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
 <dialog id="dialog"><h2 id="dialogtitle"></h2><div id="dialogbody"></div><button class="minor" id="dialogok">閉じる</button></dialog>
-<script src="./assets/sound/player.js?v=11"></script>
+<script src="./assets/sound/player.js?v=12"></script>
 <script>
 const $=id=>document.getElementById(id), paths={
  money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/>', target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 7v2m0 2v2m0 2v2"/>',repeat:'<path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/>',shop:'<path d="M3 9l2-5h14l2 5M4 10v10h16V10M3 9q2 5 5 0 2 5 5 0 2 5 5 0 2 3 3 0M8 20v-6h5v6"/>',activity:'<path d="M2 12h5l3-7 4 14 3-8h5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 2v.3"/>',launch:'<path fill="currentColor" stroke="none" d="m4 3 17 9L4 21l3-9z"/>',sound:'<path d="M3 10h4l5-5v14l-5-5H3zM16 8q5 4 0 8m3-11q8 7 0 14"/>',mute:'<path d="M3 10h4l5-5v14l-5-5H3zM16 9l5 6m0-6-5 6"/>'};
@@ -929,6 +929,7 @@ function makeFlight(ball){
 }
 function fire(now){
   if(!canFire()||now<nextShot)return;
+  if(!spinning)playTableMusic();
   nextShot=now+cadence;
   const ball={id:++s.shots,right:aimRight(),bet:bets[s.bet],seed:Math.floor(Math.random()*4294967296)};
   s.cash-=shotCost();
@@ -1044,6 +1045,7 @@ function pump(){
   busy=spinning||flights.length>0||s.stock.length>0;
   persist();render();
   scheduleFeed();
+  if(!spinning&&!flights.length&&!s.stock.length)railSound.idle();
 }
 function tick(now){
   animation=0;
@@ -1102,12 +1104,12 @@ function release(source){
   held=null;
   $('cabinet').classList.remove('firing');
 }
-// Jackpot and RUSH film mixes use キラキラ効果音工房「キュイン」1・3・10・12
+// RUSH film mixes use キラキラ効果音工房「キュイン」1・3・10・12
 // https://kirakira-soundeffect.com/soundeffect13.php (in-film use only).
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
 function playFilm(shot,duration,onCue,cueAt=duration*.56){
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
-  const version=shot==='jackpot-reveal'?'?v=15':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
+  const version=shot==='jackpot-reveal'?'?v=17':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
   const endFrame=path+'.webp'+version,limited=reduced();
   const resultShot=/-(win|miss)$/.test(shot);
   const startFrame=resultShot?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
@@ -1285,9 +1287,14 @@ function reachIntensity(stage, level){
   $('cabinet').dataset.buildup=stage;
   railSound.tension(level);
 }
-function endReachMusic(){
+function playTableMusic(rush=rushRemaining()>0){
+  railSound.theme(rush?'spin-rush':'spin-normal-rock');
+}
+function endReachMusic(blackout=false){
   delete $('cabinet').dataset.buildup;
-  railSound.theme(null);
+  railSound.tension(0);
+  if(blackout)railSound.theme(null);
+  else playTableMusic();
 }
 async function specialReach(p){
   preparePush();
@@ -1370,8 +1377,37 @@ async function showReachStop(won){
     await rest(reachStopMs);
   }
 }
+// Every outline is centered at (0, 0) in dial coordinates, including the foot of the 1.
+const countdownDigits=[
+  'M0 -113 Q86 -113 86 -9 V9 Q86 113 0 113 Q-86 113 -86 9 V-9 Q-86 -113 0 -113 Z M0 -69 Q-30 -69 -30 -9 V9 Q-30 69 0 69 Q30 69 30 9 V-9 Q30 -69 0 -69 Z',
+  'M-60 -77 L-14 -113 H26 V68 H65 V113 H-65 V68 H-26 V-49 L-60 -30 Z',
+  'M-87 -43 Q-84 -113 0 -113 C56 -113 87 -89 87 -46 Q87 -13 51 14 L-12 66 H87 V113 H-87 V71 Q-84 50 -51 20 L15 -31 Q33 -44 30 -56 Q28 -71 0 -71 Q-29 -71 -31 -43 Z',
+  'M-87 -48 Q-83 -113 -2 -113 C57 -113 83 -91 83 -54 Q83 -16 51 -5 Q87 6 87 47 C87 91 50 113 -3 113 Q-83 113 -87 44 H-33 Q-28 70 -3 70 Q31 70 31 44 Q31 18 -11 18 H-25 V-23 H-8 Q28 -23 28 -47 Q28 -70 -2 -70 Q-28 -70 -32 -48 Z'
+];
+function showCountdown(value,limited){
+  const dial=$('countdown'),ctx=dial.getContext('2d'),digit=String(value);
+  dial.textContent=digit;
+  ctx.clearRect(0,0,dial.width,dial.height);
+  ctx.save();
+  ctx.translate(dial.width/2,dial.height/2);
+  const gold=ctx.createLinearGradient(0,-130,0,130);
+  ['#ffb044','#fffbd4','#ffda78','#ed902e','#fff2ad'].forEach((color,i)=>gold.addColorStop(i/4,color));
+  ctx.strokeStyle=gold;
+  for(let i=0;i<60;i++){
+    ctx.rotate(Math.PI/30);
+    ctx.lineWidth=i%5?2:5;
+    ctx.beginPath();ctx.moveTo(0,-196);ctx.lineTo(0,i%5?-187:-178);ctx.stroke();
+  }
+  const outline=new Path2D(countdownDigits[value]);
+  ctx.lineJoin='round';
+  ctx.strokeStyle='#841921';ctx.lineWidth=16;ctx.stroke(outline);
+  ctx.strokeStyle='#ffc268';ctx.lineWidth=5;ctx.stroke(outline);
+  ctx.fillStyle=gold;ctx.fill(outline,'evenodd');
+  ctx.restore();
+  if(!limited)dial.animate([{transform:'scale(1.32)',opacity:.35},{transform:'scale(.96)'},{transform:'scale(1)'}],350);
+}
 async function rollSymbols(p){
-  railSound.theme(p.wasRush?'spin-rush':'spin-normal-rock');
+  playTableMusic(p.wasRush);
   const leftStop=p.reach?2150:900;
   const rightStop=p.reach?3350:1350;
   const middleStop=p.reach?8500:1750;
@@ -1445,9 +1481,7 @@ async function rollSymbols(p){
             clockTick=tick;
             reachIntensity('signal'+tick,.24+tick*.18);$('fx').className='fx';
             $('screen').dataset.signalStep=Math.min(tick+1,2);
-            const count=$('countdown');
-            count.textContent=3-tick;
-            if(!limited)count.animate([{transform:'scale(1.7)',opacity:.1},{transform:'scale(.95)',opacity:1},{transform:'scale(1.05)'}],420);
+            showCountdown(3-tick,limited);
             message(tick===3?'信号待ち…':'発車ベルまで','reach');
             if(tick<3)railSound.cue('stop',.50,.98+tick*.13);
           }
@@ -1509,7 +1543,7 @@ async function rollSymbols(p){
   if(p.reach){
     railSound.resolveReach(firstWin);
     await showReachStop(firstWin);
-    if(!firstWin)endReachMusic();
+    if(!firstWin)endReachMusic(comeback);
     if(comeback){
       await comebackReach(p.result[0]);
       digits=[...p.result];hot=true;
@@ -1519,7 +1553,6 @@ async function rollSymbols(p){
       await showReachStop(true);
     }
   }else{
-    railSound.theme(null);
     railSound.cue('stop',.51,.75);
     await rest(150);
   }
@@ -1741,7 +1774,8 @@ async function startSpin(p){
       cabinet.classList.remove('prism-lit');
       hideFilm();
     }
-    railSound.theme(null);
+    // Normal wins flow directly into the entry challenge.
+    if(p.wasRush)playTableMusic();
   }else{
     if(result.endedRush){
       const cabinet=$('cabinet');

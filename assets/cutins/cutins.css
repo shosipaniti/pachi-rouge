@@ -264,13 +264,13 @@
 #markers:after{right:3%}
 .cabinet:is(.gathering,.judging,.latched) #markers,
 .screen[data-signal-step]:not(:has(#cutin.active)) #markers{display:none}
+#countdown:empty{display:none}
 #countdown:not(:empty){
-  position:absolute;inset:0;display:grid;place-items:center;z-index:2;
-  font:italic 1000 41cqw/1 system-ui;color:#ffefae;
-  -webkit-text-stroke:.14cqw #ffaf64;
-  text-shadow:0 2px #a93e19,0 4px #731e21,0 0 4cqw #fe3821;
-  background:radial-gradient(ellipse,#290413ed,#010211bc 60%,transparent);
+  position:absolute;inset:0;margin:auto;z-index:2;
+  width:auto;height:72%;aspect-ratio:1;transform-origin:center;
+  image-rendering:auto;pointer-events:none;background:radial-gradient(circle,#260f1b 26%,#140b1af5 57%,transparent 69%);filter:drop-shadow(0 0 1.6cqw #fd431e80)
 }
+.screen:has(#countdown:not(:empty)) #scene{filter:brightness(.25)}
 #fx[data-art="reach"]{--title:url(./title-reach.webp)}
 #fx[data-art="go"]{--title:url(./title-go.webp)}
 #fx[data-art="last"]{--title:url(./title-last.webp)}
