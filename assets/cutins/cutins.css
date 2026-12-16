@@ -302,9 +302,10 @@
   background:linear-gradient(transparent,#100820e3 22% 78%,transparent)
 }
 .cabinet #fx.show.multiplier::before{
-  inset:0;background:linear-gradient(90deg,transparent,var(--accent),transparent) center 9%/74% 1px no-repeat,
-    linear-gradient(90deg,transparent,var(--accent),transparent) center 91%/74% 1px no-repeat;
-  opacity:.94;animation:none
+  inset:0;opacity:.94;animation:none;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent) center 4%/76% 1px no-repeat,
+    linear-gradient(90deg,transparent,var(--accent),transparent) center 96%/76% 1px no-repeat,
+    radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 24%,transparent),transparent 62%)
 }
 .cabinet #fx.show:is(.multiplier,.prize-prism) b{
   font-size:min(15cqw,calc(111cqw / var(--title-length)));
@@ -557,7 +558,7 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
 .cabinet[data-driver] #cutin::after{box-shadow:inset 0 0 5cqw var(--driver);background-color:color-mix(in srgb,var(--driver) 18%,transparent)}
 .cabinet.heartbeat #film{filter:brightness(.46) saturate(.45)}
 .cabinet.heartbeat #markers{visibility:hidden}
-.cabinet #fx.show.multiplier.spectrum b{background-image:linear-gradient(105deg,#ffd97e 22%,#ff8d97 37%,#fff9a4 45%,#81ffe3 55%,#95bdff 65%,#ffafe1 78%)}
+.cabinet #fx.show.multiplier.spectrum b:not(:has(canvas)){background-image:linear-gradient(105deg,#ffd97e 22%,#ff8d97 37%,#fff9a4 45%,#81ffe3 55%,#95bdff 65%,#ffafe1 78%)}
 .advance-sign:not([hidden]){
   position:absolute;z-index:5;top:6%;left:50%;transform:translateX(-50%);white-space:nowrap;
   padding:1cqw 6cqw;border-block:1px solid #ffe5ac;color:#fff9da;
@@ -612,4 +613,27 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
   content:"";position:absolute;inset:22% 0 34%;
   background:repeating-linear-gradient(110deg,transparent 0 1.42cqw,#050d1e 1.48cqw 1.93cqw),
     linear-gradient(90deg,var(--beam),white var(--lamp),var(--beam))
+}
+
+/* Keep the whole multiplier centered, including narrow 1s and decimal points. */
+.cabinet #fx.show.multiplier b:has(canvas){
+  display:flex;align-items:center;justify-content:center;position:relative;
+  height:22cqw;background:none;
+  filter:drop-shadow(0 .6cqw .32cqw #080315) drop-shadow(0 0 1.4cqw color-mix(in srgb,var(--accent) 55%,transparent))
+}
+.cabinet #fx.show.multiplier b canvas{display:block;width:auto;height:auto;max-height:100%;max-width:91%;image-rendering:auto}
+.cabinet #fx.show.multiplier :is(small,em){margin-block:0;line-height:1.4}
+.cabinet #fx.show.multiplier em{font-variant-numeric:tabular-nums;letter-spacing:0}
+.cabinet #fx.show.multiplier.spectrum small{color:#fff3ba}
+#mult canvas{display:inline-block;vertical-align:middle;width:auto;height:auto;max-height:18px;max-width:clamp(80px,24vw,134px)}
+@media(prefers-reduced-motion:no-preference){
+  .cabinet #fx.show.multiplier b:has(canvas){animation:rate-lock .46s cubic-bezier(.21,.81,.35,1) both}
+  @keyframes rate-lock{
+    0%{transform:scale(.52);opacity:.35}
+    48%{transform:scale(1.07);opacity:1}
+    70%{transform:scale(.97)}
+    100%{transform:scale(1)}
+  }
+  .cabinet #fx.show.multiplier b canvas{animation:rate-polish .68s ease-out}
+  @keyframes rate-polish{0%,100%{filter:brightness(1)}38%{filter:brightness(1.64) saturate(1.22)}}
 }

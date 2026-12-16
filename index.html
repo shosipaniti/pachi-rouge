@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=26"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=27"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">パチ<i>ローグ</i></div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>運行状況</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><div class="machtitle"><b>01</b> 夜光都市</div><label class="cue-select">演出 <select id="cueMode" aria-label="演出カスタム">
@@ -401,7 +401,7 @@ function render(){
   else delete $('cabinet').dataset.tier;
   const a=[['money','所持金',fmt(s.cash),'円','#7ce5bc'],['target','目標所持金',fmt(s.goal),'円','#c3a3ff'],['ticket','チケット',s.tickets,'枚','#f3be73'],['repeat','通常残り回転',s.goalReached&&s.phase==='play'?'∞':s.turns,'回','#8bbbec']];
 $('stats').innerHTML=a.map(([ic,n,v,u,col])=>'<div class="stat" style="--c:'+col+'"><span class="stat-icon">'+icon(ic)+'</span><div><div class="meta">'+n+'</div><div class="value" style="--digits:'+String(v).length+'">'+v+'<span class="unit">'+u+'</span></div></div></div>').join('');
-$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=rushRemaining()?rushSpec().label+'RUSH 残り'+rushRemaining()+'回':'● 通常モード';$('mult').textContent=$('mult').dataset.bonus||mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=s.goalReached?100:Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
+$('round').textContent='ROUND '+pad(s.round)+' / 05';$('mode').textContent=rushRemaining()?rushSpec().label+'RUSH 残り'+rushRemaining()+'回':'● 通常モード';if(!$('mult').dataset.bonus)setRate($('mult'),mx(s.base*((s.rush||$('cabinet').dataset.service)?2:1)));$('bet').textContent=bets[s.bet];$('ticketcount').textContent=s.tickets+' 枚';let pct=s.goalReached?100:Math.min(100,Math.floor(s.cash/s.goal*100));$('percent').textContent=pct+'%';$('progress').value=pct;
 $('minus').disabled=busy||s.bet===0||s.phase!=='play';$('plus').disabled=busy||s.bet===2||s.phase!=='play';const locked=s.phase==='play'&&(s.endRequested||s.cash<shotCost(0));
 $('shoot').disabled=s.phase==='play'?locked:busy;$('handle').disabled=s.phase!=='play'||locked;
 const resume=canResumeOldClear();
@@ -1841,6 +1841,40 @@ async function rollSymbols(p){
     await rest(p.wasRush?65:150);
   }
 }
+// Columns 0–9, × and decimal point. Rows follow the order of the combo.
+const rateType=new Image();
+rateType.onload=()=>{
+  const meter=$('mult');
+  if(meter.textContent)setRate(meter,meter.textContent,Number(meter.dataset.tier));
+  const title=$('fx').querySelector('.multiplier b');
+  if(title)setRate(title,title.textContent,Number(title.dataset.tier));
+};
+rateType.src='./assets/cutins/rate-type.webp';
+function setRate(target,label,level=2){
+  const tier=Math.min(level,3);
+  if(target.firstElementChild&&target.textContent===label&&target.dataset.tier===String(tier))return;
+  target.dataset.tier=tier;
+  target.textContent=label;
+  if(!rateType.complete||!rateType.naturalWidth||!/^×[0-9.]+$/.test(label))return;
+  const advance=ch=>ch==='.'?112:ch==='1'?196:ch==='×'?212:226;
+  const width=[...label].reduce((sum,ch)=>sum+advance(ch),0)+44;
+  const art=document.createElement('canvas');
+  const scale=target.id==='mult' ? .22 : 1;
+  art.width=Math.ceil(width*scale);art.height=300*scale;
+  art.setAttribute('role','img');
+  art.setAttribute('aria-label',label);
+  art.textContent=label;
+  const ctx=art.getContext('2d');
+  ctx.scale(scale,scale);
+  ctx.imageSmoothingQuality='high';
+  let x=22;
+  for(const ch of label){
+    const col='0123456789×.'.indexOf(ch),step=advance(ch);
+    ctx.drawImage(rateType,col*264,tier*300,264,300,x+(step-264)/2,0,264,300);
+    x+=step;
+  }
+  target.replaceChildren(art);
+}
 const multiplierColors=['#cde6ff','#ff5054','#ffd254','#a3faff'];
 function showMultiplier(part,index,baseBoost=false,award=0){
   const {name,factor,color,before,after}=part;
@@ -1850,9 +1884,10 @@ function showMultiplier(part,index,baseBoost=false,award=0){
   const step=award?fmt(Math.round(award*before))+'円 → '+fmt(Math.round(award*after))+'円':
     (baseBoost?'基礎倍率':'配当倍率')+'　'+mx(before)+' → '+mx(after);
   banner(mx(after),name+'　'+mx(factor),step,'multiplier','gears');
+  setRate(fx.querySelector('b'),mx(after),index);
   if(index>=3)fx.classList.add('spectrum');
   mult.dataset.bonus=mx(after);
-  mult.textContent=mx(after);
+  setRate(mult,mx(after),index);
   message(baseBoost?'次回から基礎倍率アップ':name+' 発動','hit');
   railSound.cue('award',.76,2**(Math.min(index,10)/12));
   spark();
@@ -1865,7 +1900,7 @@ async function showPayout(award,result){
   const limited=reduced();
   banner(total,'獲得配当',summary,'goldcut reachcut prize-prism');
   message(s.last,'hit');
-  $('mult').textContent=mx(result.rate);
+  if(!$('mult').dataset.bonus)setRate($('mult'),mx(result.rate));
   if(limited){await rest(1750);return}
   const originalLabel=cap.getAttribute('aria-label');
   cap.setAttribute('aria-label','配当の合計をすぐに表示');
@@ -2002,7 +2037,7 @@ async function startSpin(p){
   if(p.wasRush){
     const last=p.rushLeft===1;
     $('cabinet').dataset.service=last?'last':'express';
-    $('mult').textContent=mx(s.base*2);
+    setRate($('mult'),mx(s.base*2),0);
     $('rushRoute').textContent=rushSpec().label+'RUSH '+Math.max(1,s.rushStreak)+'連　'+(last?'最終便':'残り'+(p.rushLeft??rushSpec().spins)+'回');
     if(!pulse)notice=last?'最終便　◆　発車':'夜行特急　◆　加速開始';
     railSound.cue(last?'prompt':'step',last ? .62 : .39,last ? .85 : 1.14);
