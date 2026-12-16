@@ -145,3 +145,30 @@ body:not([data-machine="0"]) #dialog:has(.picker,.draft-card,.ledger) #dialogtit
   .line-grid button{min-height:86px}
   #dialog:has(.picker) #dialogtitle{padding-block:17px 13px}
 }
+
+/* Twin phoenix timing window. Keep both the film and cabinet controls visible. */
+.twin-burst .interlock{
+  display:block;
+  background:radial-gradient(ellipse at 50% 59%,#fff1a0,transparent 55%);
+  isolation:isolate
+}
+.twin-burst .interlock::before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,#ff3919,transparent 46% 54%,#26cfff);
+  opacity:var(--flare,.18)
+}
+.twin-burst .interlock :is(img,video),.twin-burst #markers{display:none}
+.twin-burst #screenPush{
+  pointer-events:auto;touch-action:manipulation;
+  left:28%;width:44%;height:49%;top:34%;
+  background:url(./cutins/relay-ready.webp?v=8) center/contain no-repeat;
+  filter:drop-shadow(0 1cqw 1cqw #240428) drop-shadow(0 0 2cqw #fff5ad)
+}
+.twin-burst #mythTitle{top:23%;width:48%}
+.twin-burst #pushCap:active img{transform:translateY(4%)}
+.twin-burst .screenmsg{z-index:3;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .twin-burst .interlock::before{transition:opacity .12s}
+  .twin-burst #pushCap img{animation:twin-beat .44s ease-in-out infinite alternate}
+}
+@keyframes twin-beat{to{filter:brightness(1.4) drop-shadow(0 0 1.6cqw #ffc863)}}
