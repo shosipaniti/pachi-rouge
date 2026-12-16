@@ -172,3 +172,17 @@ body:not([data-machine="0"]) #dialog:has(.picker,.draft-card,.ledger) #dialogtit
   .twin-burst #pushCap img{animation:twin-beat .44s ease-in-out infinite alternate}
 }
 @keyframes twin-beat{to{filter:brightness(1.4) drop-shadow(0 0 1.6cqw #ffc863)}}
+
+/* Ticket shop */
+.shop-bar,.shop-tabs,.shop-bar b{display:flex;align-items:center;gap:6px}
+.shop-bar{justify-content:space-between;margin-top:10px;padding:5px 0;background:#181629}
+.shop-bar b{font:800 13px system-ui;color:#ffdb91;white-space:nowrap}
+.shop-bar svg{width:17px;height:17px}
+.shop-tabs button{font:700 13px system-ui;color:#e5ddfc;background:#18172b;border:1px solid #625579;border-radius:6px;min-height:39px;padding:6px 13px;width:auto}
+.shop-tabs [aria-pressed=true]{background:#f7ce86;color:#261627;border-color:#ffe6ad}
+.shop-tabs button:disabled{opacity:.54}
+.shop-receipt{font:600 12px/1.6 system-ui;color:#bcebdc;text-align:center;margin-top:3px}
+#dialog .shop-bar{position:sticky;top:0;z-index:1}
+#dialog [data-skip-draft]{position:sticky;bottom:0;z-index:1;background:linear-gradient(#ffe3a2,#efb164);color:#291925;font-weight:800;box-shadow:0 0 0 4px #161424}
+#dialog [data-shop-cards] .draft-card{padding-block:8px;margin:6px 0}
+#dialog .draft-card b{font-size:12px}
