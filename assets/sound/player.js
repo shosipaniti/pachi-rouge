@@ -5,7 +5,7 @@ function createRailSound(getEngine, enabled) {
   const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
   const jackpot = 'jackpot-rock';
   const themes = ['spin-normal-rock', reach, counter, 'spin-rush', 'rush-final', jackpot];
-  const effects = ['express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
+  const effects = ['combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
   let idleTimer;
@@ -129,6 +129,19 @@ function createRailSound(getEngine, enabled) {
       }
       return;
     }
+    playSample(buffer, volume, pitch, pan, delay);
+  }
+  function combo(index) {
+    if (!audible()) return;
+    const buffer = samples.get('combo');
+    if (!buffer) return cue('award', .71);
+    // One bar per cue at 160 BPM. The three rainbow phrases alternate after gold.
+    // Silver releases before the half-bar RUSH bonus hands off to the next item.
+    const bar = beat * 4;
+    const slot = index < 3 ? index : 3 + (index - 3) % 3;
+    playSample(buffer, .71, 1, 0, 0, slot * bar, slot === 0 ? bar / 2 : bar - .025);
+  }
+  function playSample(buffer, volume, pitch, pan, delay, ...region) {
     const {context, bus} = engine;
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer; source.playbackRate.value = pitch; gain.gain.value = volume;
@@ -137,7 +150,7 @@ function createRailSound(getEngine, enabled) {
     if (stereo) { stereo.pan.value = pan; gain.connect(stereo).connect(bus); }
     else gain.connect(bus);
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
-    source.start(context.currentTime + delay);
+    source.start(context.currentTime + delay, ...region);
   }
-  return {prepare, cue, sync, theme, idle, tension, resolveReach};
+  return {prepare, cue, combo, sync, theme, idle, tension, resolveReach};
 }
