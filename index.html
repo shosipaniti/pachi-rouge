@@ -1177,7 +1177,15 @@ function release(source){
 // RUSH film mixes use キラキラ効果音工房「キュイン」1・3・10・12
 // https://kirakira-soundeffect.com/soundeffect13.php (in-film use only).
 // Only the current shot owns a decoder. Its final frame also serves as the low-motion cut.
+function releaseFilmVideo(){
+  const video=$('film').querySelector('video');
+  if(!video)return;
+  video.remove();
+  video.removeAttribute('src');
+  video.load();
+}
 function playFilm(shot,duration,onCue,cueAt=duration*.56){
+  releaseFilmVideo();
   const layer=$('film'),path='./assets/films/'+shot,still=layer.firstElementChild;
   const version=shot==='jackpot-reveal'?'?v=17':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
   const endFrame=path+'.webp'+version,limited=reduced();
@@ -1185,6 +1193,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
   const startFrame=resultShot?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
   // Keep the opening still until the corresponding cut, even if playback is unavailable.
   const staged=shot==='crossing'||shot==='breach'||shot==='comeback'||shot.startsWith('switch-')||resultShot||shot==='express-signal'||shot==='express-terminus';
+  if(!still.complete)still.removeAttribute('src');
   still.src=limited&&!staged?endFrame:startFrame;
   layer.dataset.shot=shot;
   layer.hidden=false;
@@ -1198,7 +1207,8 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
         return;
       }
       cued=true;
-      if(staged&&(limited||video?.hidden))still.src=endFrame;
+      // Prepare the result behind the movie only once the reveal is due.
+      if(staged||video?.hidden)still.src=endFrame;
       onCue?.();
     }
     function finish(){
@@ -1206,10 +1216,12 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
       finished=true;
       clearTimeout(cueTimer);clearTimeout(endTimer);
       cue();
-      still.src=endFrame;
       if(video){
         video.onplaying=video.onended=video.onerror=null;
-        video.pause();video.remove();video.removeAttribute('src');video.load();
+        video.pause();
+        // Keep the last decoded frame through the result hold. Removing it now
+        // exposes the approach image while the browser decodes the result still.
+        if(!video.ended && still.complete && still.naturalWidth)releaseFilmVideo();
       }
       resolve();
     }
@@ -1248,7 +1260,12 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
     });
   });
 }
-function hideFilm(){$('film').hidden=true}
+function hideFilm(){
+  const layer=$('film');
+  layer.hidden=true;
+  releaseFilmVideo();
+  layer.firstElementChild.removeAttribute('src');
+}
 const reachScenes={
   gate:{strain:'門扉が軋む',pass:'夜行門、突破',fail:'門扉、閉鎖',title:'夜行門リーチ',start:'夜行門へ',approach:'門が迫る',hold:'夜行門　◆　役物落下'},
   bridge:{strain:'継ぎ目が跳ねる',pass:'全線開通',fail:'接続届かず',title:'跳開橋リーチ',start:'鉄橋降下　◆　接続待ち',approach:'両岸のレールが接近',hold:'あと一継ぎ　◆　橋をつなげ'},
