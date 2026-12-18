@@ -198,6 +198,11 @@ function sprite(canvas,id){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,2
 {const c=$('logo').getContext('2d');for(let y=0;y<24;y++)for(let x=0;x<24;x++){let r=Math.hypot(x-11.6,y-11.6);if(r<10.9){c.fillStyle=r>9?'#7affa9':r>7?'#50d5b2':r<3?'#8affdc':'#223e42';c.fillRect(x,y,1,1)}}c.fillStyle='#c2ffdf';c.fillRect(6,4,6,2);c.fillRect(4,7,2,4)}
 const scene=$('scene'),c=scene.getContext('2d'),W=scene.width,H=scene.height;
 const nightService=new Image(),railSymbols=new Image();
+// Keep one rendition for the session, even if the phone rotates mid-scene.
+const mobileMovies=matchMedia('(max-width: 760px), (pointer: coarse)').matches||!!navigator.connection?.saveData;
+function movieSource(folder,shot,version){
+  return folder+(mobileMovies?'mobile/':'')+shot+'.mp4'+version;
+}
 const reelMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const strip=[1,2,3,4,5,6,7,8,9],silverDigits=[2,4,6,8];
 let digits=[7,7,7],hot=false,particles=0,reelInk=0;
@@ -733,7 +738,7 @@ function playCutin(motif,duration=850,side=false){
   const train=$('passingTrain');
   train.pause();train.hidden=true;
   if(!s.machine&&motif==='express'&&!reduced()){
-    if(!train.hasAttribute('src'))train.src='./assets/films/express-pass.mp4?v=13';
+    if(!train.hasAttribute('src'))train.src=movieSource('./assets/films/','express-pass','?v=13');
     train.volume=.43;train.muted=!sound||document.hidden;
     train.currentTime=0;
     train.onplaying=()=>{train.hidden=false};
@@ -928,7 +933,7 @@ function drawWheel(angle){
 }
 const railImage=document.createElement('canvas');
 railImage.width=field.width;railImage.height=field.height;
-let railMode='',wheelAngle=0,tulipUntil=0;
+let railMode='',wheelAngle=0,tulipUntil=0,lastBoardState='';
 function tulipOpen(now){return s.rush>0&&now<tulipUntil}
 function fieldFrame(){
   const selected=aimRight();
@@ -938,16 +943,21 @@ function fieldFrame(){
     drawRails(railImage.getContext('2d'),selected,open);
     railMode=mode;
   }
-  board.clearRect(0,0,field.width,field.height);
-  // Keep the balls visible over the LCD, dim the stationary rails under the reels.
-  board.save();
-  board.globalAlpha=flights.length ? .78 : .18;
-  const lcdBottom=Math.round(field.height*.565);
-  board.drawImage(railImage,0,0,field.width,lcdBottom,0,0,field.width,lcdBottom);
-  drawWheel(wheelAngle);
-  board.restore();
-  const lower=[0,lcdBottom,field.width,field.height-lcdBottom];
-  board.drawImage(railImage,...lower,...lower);
+  // Ball positions change every frame. The separate rail canvas usually doesn't.
+  const boardState=mode+':'+wheelAngle+':'+!!flights.length;
+  if(lastBoardState!==boardState){
+    lastBoardState=boardState;
+    board.clearRect(0,0,field.width,field.height);
+    // Keep the balls visible over the LCD, dim the stationary rails under the reels.
+    board.save();
+    board.globalAlpha=flights.length ? .78 : .18;
+    const lcdBottom=Math.round(field.height*.565);
+    board.drawImage(railImage,0,0,field.width,lcdBottom,0,0,field.width,lcdBottom);
+    drawWheel(wheelAngle);
+    board.restore();
+    const lower=[0,lcdBottom,field.width,field.height-lcdBottom];
+    board.drawImage(railImage,...lower,...lower);
+  }
   // The rail layer fades during a cut-in. Fired balls stay visible on their own glass.
   balls.clearRect(0,0,field.width,field.height);
   for(const {position:{x,y}} of flights){
@@ -1438,7 +1448,8 @@ function releaseFilmVideo(){
 function playFilm(shot,duration,onCue,cueAt=duration*.56){
   releaseFilmVideo();
   const myth=/^(dawn|abyss)-/.test(shot);
-  const layer=$('film'),path=(myth?'./assets/myths/':'./assets/films/')+shot,still=layer.firstElementChild;
+  const folder=myth?'./assets/myths/':'./assets/films/';
+  const layer=$('film'),path=folder+shot,still=layer.firstElementChild;
   const version=shot==='jackpot-reveal'?'?v=17':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
   const endFrame=path+'.webp'+version,limited=reduced();
   const resultShot=/-(win|miss)$/.test(shot);
@@ -1460,7 +1471,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
       }
       cued=true;
       // Prepare the result behind the movie only once the reveal is due.
-      if(staged||video?.hidden)still.src=endFrame;
+      if((staged&&(!mobileMovies||limited))||video?.hidden)still.src=endFrame;
       onCue?.();
     }
     function finish(){
@@ -1473,7 +1484,13 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
         video.pause();
         // Keep the last decoded frame through the result hold. Removing it now
         // exposes the approach image while the browser decodes the result still.
-        if(!video.ended && still.complete && still.naturalWidth)releaseFilmVideo();
+        if(!video.ended&&mobileMovies&&!video.hidden){
+          // Download the closing still only if the mobile clip actually stalls.
+          still.src=endFrame;
+          still.decode().then(()=>{
+            if(video.parentNode===layer)releaseFilmVideo();
+          }).catch(()=>{});
+        }else if(!video.ended&&still.complete&&still.naturalWidth)releaseFilmVideo();
       }
       resolve();
     }
@@ -1496,7 +1513,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
     video.hidden=true;
     video.onplaying=()=>{
       video.hidden=false;video.onplaying=null;
-      if(!staged||cued)still.src=endFrame;
+      if(!mobileMovies&&(!staged||cued))still.src=endFrame;
       const elapsed=video.currentTime*1000;
       schedule(Math.max(0,duration-elapsed),500,elapsed);
     };
@@ -1506,7 +1523,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
       if(!staged||cued)still.src=endFrame;
       if(shot==='jackpot-reveal'&&video.currentTime<.25)railSound.cue('jackpot-siren',.85);
     };
-    layer.append(video);video.src=path+'.mp4'+version;
+    layer.append(video);video.src=movieSource(folder,shot,version);
     video.play().catch(()=>{
       if(finished||video.muted)return;
       video.muted=true;video.play().catch(()=>{});
@@ -1528,12 +1545,13 @@ const pushShots={
   ready:{video:$('pushReady'),film:'push-ready',cap:'relay-arm'},
   strike:{video:$('pushStrike'),film:'push-strike',cap:'relay-click'}
 };
-function preparePush(){
+function preparePush(includeStrike=false){
   for(const shot of Object.values(pushShots)){
+    if(mobileMovies&&!includeStrike&&shot===pushShots.strike)continue;
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src='./assets/films/'+shot.film+'.mp4?v=16';
+      video.src=movieSource('./assets/films/',shot.film,'?v=16');
     }
   }
 }
@@ -1561,7 +1579,7 @@ function showPushShot(phase){
 }
 function setPushCap(phase){
   const still=phase==='strike'?'relay-pressed':'relay-ready';
-  const name=reduced()?still:pushShots[phase].cap;
+  const name=reduced()||mobileMovies?still:pushShots[phase].cap;
   $('pushCap').firstElementChild.src='./assets/cutins/'+name+'.webp?v=8';
 }
 // Synchronize the prompt to the four caps merging in the ready film.
@@ -1593,7 +1611,7 @@ function waitForFusion(){
 async function waitForPush(){
   const cabinet=$('cabinet');
   const controls=[$('pushCap'),$('screenPush')];
-  preparePush();
+  preparePush(true);
   reachIntensity('push',.05);
   cabinet.classList.add('gathering');
   showPushShot('ready');
@@ -2234,7 +2252,7 @@ async function trainTrial(judge,reversal,cabinet){
   }
 }
 async function departureChallenge(judge){
-  preparePush();
+  if(!s.machine)preparePush();
   const cabinet=$('cabinet');
   cabinet.dataset.sp='departure';
   if(s.machine)playTableMusic();
@@ -2338,7 +2356,8 @@ async function startSpin(p){
     else railSound.theme('jackpot-rock');
     cabinet.classList.add('jackpot-lit');
     $('fx').className='fx';
-    spark();
+    // The full-screen jackpot movie covers the reel canvas.
+    if(!mobileMovies)spark();
     try{
       if(s.machine)await mythCelebrate('jackpot','図柄揃い　◆　大当り！');
       else await playFilm('jackpot-reveal',2250,()=>cabinet.classList.add('prism-lit'),290);
