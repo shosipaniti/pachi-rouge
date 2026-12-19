@@ -5,7 +5,7 @@ function createRailSound(getEngine, enabled) {
   const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
   const jackpot = 'jackpot-rock';
   const themes = ['spin-normal-rock', reach, counter, 'spin-rush', 'rush-final', jackpot];
-  const effects = ['dawn-call', 'abyss-call', 'combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
+  const effects = ['dawn-alert', 'abyss-alert', 'lever', 'dawn-call', 'abyss-call', 'combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
   let idleTimer;
