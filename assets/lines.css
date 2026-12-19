@@ -263,3 +263,14 @@ body:not([data-machine="0"]) #dialog:has(.picker,.draft-card,.ledger) #dialogtit
 @keyframes sing{0%,35%,100%{transform:translateX(-50%)}15%{transform:translateX(-50%) scale(1.26);filter:brightness(1.8)}}
 @keyframes myth-strike{from{filter:brightness(2.6)}to{opacity:.38}}
 @keyframes signal-stamp{from{transform:translateY(-50%) scale(1.55);opacity:.3}}
+
+/* The lamp belongs to the physical cap, clear of the result on the LCD. */
+#pushCap.auto-press::before{
+  content:"AUTO";position:absolute;z-index:1;left:50%;top:2%;
+  transform:translate(-50%,-50%);padding:.18em .72em;
+  font:italic 900 clamp(10px,2.4cqw,16px)/1.1 system-ui,sans-serif;
+  letter-spacing:.09em;color:#fff6b0;text-shadow:0 0 .4em #ff8b09;
+  border:1px solid #ffdf7d;border-radius:1em;
+  background:linear-gradient(#7e3512,#1b0b13 60%);box-shadow:0 0 .7em #ffaf29;
+  pointer-events:none
+}

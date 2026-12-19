@@ -63,7 +63,7 @@ async function twinBurst(){
   try{
     cabinet.classList.add('twin-burst');
     mythTitle('burst','連打！');
-    message('PUSH連打　◆　自動進行','reach');
+    message('PUSH連打！','reach');
     cap.firstElementChild.src='./assets/cutins/relay-ready.webp?v=8';
     for(const button of buttons){
       button.setAttribute('aria-label','PUSH連打');
@@ -71,8 +71,14 @@ async function twinBurst(){
       button.disabled=false;
     }
     railSound.cue('prompt',.67);
-    await rest(2500);
+    // Leave the opening to the player, then fill only the missing beats.
+    await rest(1240);
+    for(let beat=1;beat<=6;beat++){
+      if(count<beat){autoPress();tap()}
+      await rest(210);
+    }
   }finally{
+    cap.classList.remove('auto-press');
     buttons.forEach((button,i)=>{
       button.disabled=true;
       button.removeEventListener('click',tap);
@@ -383,7 +389,7 @@ async function mythChallenge(action){
   const [title,prompt]=mythCommands[action],label=cap.getAttribute('aria-label');
   const lever=action==='pull'||action==='haul',chime=action==='chime';
   const listeners=new AbortController(),options={signal:listeners.signal};
-  let pointer,start,charge,timer,finish,beat,notes=0,finished=false;
+  let pointer,start,charge,timer,finish,beat,notes=0,finished=false,autoHold=false;
   const done=new Promise(resolve=>finish=resolve);
   function complete(){
     if(finished)return;
@@ -422,6 +428,11 @@ async function mythChallenge(action){
     if(pointer!==e.pointerId)return;
     pointer=null;
     if(finished)return;
+    if(autoHold){
+      // Finish the current charge even if a late hold is released too soon.
+      autoPress();
+      return;
+    }
     if(lever&&e.type==='pointerup'&&Math.abs(e.clientY-start)<7)complete();
     else{
       clearTimeout(charge);charge=null;
@@ -441,9 +452,12 @@ async function mythChallenge(action){
       let pulse=0;
       const echo=()=>{
         if(finished)return;
-        railSound.cue('step',.38,[1,1.26,1.5][pulse],(pulse-1)*.52);
-        pulse=(pulse+1)%3;
-        beat=setTimeout(echo,550);
+        const bell=pulse%3;
+        if(pulse>=3&&notes<=bell){
+          autoPress();
+          ring();
+        }else railSound.cue('step',.38,[1,1.26,1.5][bell],(bell-1)*.52);
+        if(++pulse<6)beat=setTimeout(echo,550);
       };
       beat=setTimeout(echo,225);
     }else railSound.cue('prompt',.64);
@@ -459,13 +473,28 @@ async function mythChallenge(action){
         else if(!e.detail)(lever?complete:draw)();
       },options);
     }
-    timer=setTimeout(complete,3200);
+    if(lever){
+      timer=setTimeout(()=>{
+        if(finished)return;
+        target.classList.remove('dragging');
+        autoPress();
+        complete();
+      },3200);
+    }else if(!chime){
+      // Reserve the last 880 ms for a full automatic draw.
+      timer=setTimeout(()=>{
+        if(finished)return;
+        autoHold=true;
+        if(!charge){autoPress();draw()}
+      },3200-880);
+    }
     await done;
     await rest(440);
   }finally{
     clearTimeout(timer);clearTimeout(beat);clearTimeout(charge);listeners.abort();
     for(const node of target.children)node.className='';
     target.hidden=true;cap.disabled=true;
+    cap.classList.remove('auto-press');
     target.style.removeProperty('--travel');
     target.className='';
     cap.setAttribute('aria-label',label);
