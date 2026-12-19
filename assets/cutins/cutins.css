@@ -276,7 +276,10 @@
 #fx[data-art="last"]{--title:url(./title-last.webp)}
 #fx[data-art="gate"]{--title:url(./title-gate.webp)}
 #fx[data-art="bridge"]{--title:url(./title-bridge.webp)}
-#fx[data-art="blackout"]{--title:url(./title-blackout.webp)}
+#fx[data-art="blackout"]{--title:url(./title-blackout.webp?v=2)}
+#fx[data-art="outage"]{--title:url(./title-outage.webp)}
+#fx[data-art="restart"]{--title:url(./title-restart.webp)}
+#fx[data-art="offline"]{--title:url(./title-offline.webp)}
 .cabinet #fx.show[data-art]{
   inset:50% 0 auto;max-width:none;text-align:center;
   padding:0;border:0;background:none;transform:translateY(-50%);animation:none
@@ -290,6 +293,10 @@
 .cabinet #fx.show:is([data-art="go"],[data-art="last"]) b{height:18cqw}
 .cabinet #fx.show.sp-title{padding-block:13%;background:radial-gradient(ellipse,#2600047d,#02010bbd)}
 .cabinet #screen[data-hold="gold"] #fx.show[data-art] b{filter:sepia(.9) saturate(3.4) drop-shadow(0 0 1.6cqw #ff9004)}
+.cabinet #fx.show.power-event{top:72%}
+.cabinet #fx.show.power-event b{height:13cqw}
+.cabinet #screen #fx.show.power-event[data-art="offline"] b{filter:grayscale(1) drop-shadow(0 .8cqw .4cqw #07081a)}
+.screen:has(#fx.show.power-event) .screenmsg{opacity:1}
 .cabinet #fx.show[data-art="last"]{top:71%}
 .cabinet #fx.show[data-art="last"] em{
   font:900 3.6cqw/1.3 system-ui;
