@@ -588,31 +588,26 @@ header{background:#0b0c19e8;border-bottom:1px solid #4d3a4c}
 
 /* The moving carriage sits in front of the bezel, outside the LCD clip. */
 #expressRelay{
-  --beam:#24c7ff;--lamp:0%;--span:0;
-  position:absolute;inset:10.8% 0 auto;z-index:6;overflow:hidden;
-  aspect-ratio:640/352;pointer-events:none;isolation:isolate
+  --beam:#4cdbff;--lamp:0%;--span:0;--tint:0deg;
+  position:absolute;inset:18.5% 0 auto;z-index:6;overflow:hidden;
+  aspect-ratio:2.2;pointer-events:none;isolation:isolate;opacity:var(--span)
 }
 .cabinet:has(#expressRelay:not([hidden])) .overlay{opacity:0}
-#expressRelay[data-light="gold"]{--beam:#ffbb26}
-#expressRelay[data-light="red"]{--beam:#ff2542}
+#expressRelay[data-light="gold"]{--beam:#ffc139;--tint:201deg}
+#expressRelay[data-light="red"]{--beam:#ff2847;--tint:149deg}
 #expressRelay canvas{
-  position:absolute;inset:0;width:100%;height:100%;
-  filter:drop-shadow(0 1.3cqw .9cqw #01040ade) drop-shadow(0 0 .38cqw var(--beam))
+  position:absolute;top:50%;left:50%;translate:-50% -50%;width:117.647%;height:auto;
+  transform-origin:50% 82%;filter:hue-rotate(var(--tint)) drop-shadow(0 .6cqw .45cqw #020518bf)
 }
 #expressRelay::before{
-  content:"";position:absolute;inset:0;opacity:var(--span);
-  background:radial-gradient(ellipse 30% 47% at var(--lamp) 60%,var(--beam),transparent),
-    linear-gradient(transparent 0%,#010615ce 33% 70%,transparent)
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 25% 19% at var(--lamp) 51%,var(--beam),transparent),
+    linear-gradient(transparent 10%,#02081b96 40% 62%,transparent 86%)
 }
 #expressRelay i{
-  position:absolute;inset:auto -2% 9% -2%;height:5.6%;transform:rotate(-4deg) translateX(var(--slide));
-  background:linear-gradient(#fff,#7ca2bd 8%,#1a273d 21%,#0c1325 66%,#8b969f 75%,#f6f6ff 80%,#152645 95%);
-  border-block:1px solid #252639;box-shadow:0 1cqw 1.3cqw #040517c9,0 -.28cqw .72cqw var(--beam)
-}
-#expressRelay i::before{
-  content:"";position:absolute;inset:22% 0 34%;
-  background:repeating-linear-gradient(110deg,transparent 0 1.42cqw,#050d1e 1.48cqw 1.93cqw),
-    linear-gradient(90deg,var(--beam),white var(--lamp),var(--beam))
+  position:absolute;z-index:1;inset:calc(50% + 8cqw) -2% auto;height:.82cqw;transform:rotate(-4deg);
+  background:linear-gradient(90deg,var(--beam),white var(--lamp),var(--beam));
+  border-top:1px solid #eeffff;box-shadow:0 0 .85cqw var(--beam),0 .46cqw 0 #061735,0 .63cqw 0 #7e9ebb
 }
 
 /* Keep the whole multiplier centered, including narrow 1s and decimal points. */

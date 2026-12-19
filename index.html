@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=27"><link rel="stylesheet" href="./assets/lines.css?v=3"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=28"><link rel="stylesheet" href="./assets/lines.css?v=3"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><canvas id="logo" class="brandmark" width="24" height="24"></canvas><div class="brand">パチ<i>ローグ</i></div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>遊技状況</h1><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><button id="lineBook" class="machtitle" aria-label="台帳を開く"><b>01</b><span>夜光都市</span><small>台帳</small></button><label class="cue-select">演出 <select id="cueMode" aria-label="演出カスタム">
@@ -168,7 +168,7 @@
     <canvas id="balls" width="560" height="700" aria-label="発射した玉の軌道"></canvas>
   </div>
   <div id="expressRelay" aria-hidden="true" hidden>
-    <i></i><canvas width="640" height="352"></canvas>
+    <i></i><canvas width="640" height="144"></canvas>
   </div>
   <div class="reserve" aria-label="保留表示"><strong>変動中</strong><span id="currentLamp"></span><strong id="stockCount">保留</strong><span id="lamps" class="lamps"></span></div>
   <div class="advance-sign" id="advanceSign" hidden aria-live="polite"></div>
@@ -719,16 +719,27 @@ const cutinMotifs={
 };
 // A single transparent 6 x 7 sheet keeps the train above the glass and bezel.
 const relayArt=new Image(),relay=$('expressRelay');
-relayArt.src='./assets/cutins/express-relay.webp';
+relayArt.src='./assets/cutins/express-relay.webp?v=2';
 const relayPaint=relay.querySelector('canvas').getContext('2d');
-function drawRelay(frame,limited){
+function drawRelay(frame){
   const {width:w,height:h}=relayPaint.canvas;
   relayPaint.clearRect(0,0,w,h);
   relayPaint.drawImage(relayArt,frame%6*w,Math.floor(frame/6)*h,w,h,0,0,w,h);
-  const extension=limited?1:Math.min(1,frame/5,(41-frame)/5);
-  relay.style.setProperty('--span',extension);
-  relay.style.setProperty('--slide',(frame<21?-100:100)*(1-extension)+'%');
-  relay.style.setProperty('--lamp',(frame/41*115-8)+'%');
+}
+// Each perspective view has a 48px margin. Move through it between poses
+// so the nose glides continuously, including on high refresh rate screens.
+function moveRelay(progress,previousFrame,limited){
+  if(limited&&previousFrame!==-1)return previousFrame;
+  const phase=limited?11:43*progress-1-3.6*Math.sin(Math.PI*progress)**2;
+  const frame=Math.min(41,Math.max(0,Math.round(phase)));
+  if(frame!==previousFrame)drawRelay(frame);
+  const dx=(phase-frame)*(41.5-.016*(frame-20.5)**2);
+  const bank=-4+(frame-20.5)*.083;
+  relayPaint.canvas.style.transform='translate('+dx/6.4+'%,'+(-dx*.07/1.44)+'%) rotate('+bank+'deg)';
+  const span=limited?1:Math.min(1,progress*9,(1-progress)*9);
+  relay.style.setProperty('--span',span);
+  relay.style.setProperty('--lamp',Math.min(110,phase*7.15-3)+'%');
+  return frame;
 }
 let cutinTimer=0;
 function playCutin(motif,duration=850,side=false){
@@ -1977,11 +1988,7 @@ async function rollSymbols(p){
         if(!relay.hidden){
           if(time>=relayStart+relayDuration)relay.hidden=true;
           else{
-            const next=limited?16:Math.floor((time-relayStart)*42/relayDuration);
-            if(next!==relayFrame){
-              relayFrame=next;
-              drawRelay(next,limited);
-            }
+            relayFrame=moveRelay((time-relayStart)/relayDuration,relayFrame,limited);
           }
         }
         if(previous<leftStop&&time>=leftStop)railSound.cue('stop',.49,.89,-.38);
