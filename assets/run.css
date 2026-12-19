@@ -1,0 +1,104 @@
+/* A compact goal readout stays beside the round number above the playfield. */
+.heading{gap:8px}
+#runInfo{
+  display:flex;align-items:center;justify-content:center;gap:.65em;
+  min-height:30px;min-width:0;position:relative;overflow:hidden;
+  background:#18162b;border:1px solid #564569;border-radius:6px;
+  color:#f1dcff;font:700 12px/1.3 system-ui;padding:4px 9px 6px
+}
+#runInfo::after{
+  content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--pct);
+  background:linear-gradient(90deg,#9175ed,#e9beff)
+}
+#runInfo.met{color:#93f7dc;border-color:#367e71}
+#runInfo.met::after{background:#66e7bd}
+#runInfo:disabled{opacity:1}
+#runInfo small{font:600 11px system-ui;color:#ddd6f1}
+@media(min-width:980px){
+  .heading #runInfo{order:3;width:100%;justify-content:space-between;padding-inline:12px;font-size:14px}
+}
+@media(max-width:420px){
+  .heading{gap:3px}
+  #runInfo{font-size:11px;padding-inline:5px}
+  .heading .round{letter-spacing:0}
+}
+@media(max-width:354px){.heading h1{display:none}}
+.machhead{position:relative}
+#missionNotice{
+  position:absolute;inset:0;z-index:3;pointer-events:none;text-align:center;
+  background:linear-gradient(100deg,#211928,#56341e,#221827);color:#ffe5a4;
+  font:bold clamp(12px,3.35vw,15px)/1.4 system-ui;
+  align-content:center;text-shadow:0 1px 2px #160e10
+}
+#missionNotice:not([hidden]){display:grid}
+.missions{font:500 13px/1.4 system-ui;color:#ebebf8;text-align:left}
+.goal .missions{border-top:1px solid #474056;padding-top:12px;margin-top:12px}
+.missions header,.missions .task{display:flex;align-items:center;gap:8px}
+.missions header{justify-content:space-between;color:#fff0ce;font-weight:800;margin-bottom:6px}
+.missions header span{display:flex;align-items:center;color:#ffd891;gap:4px;font-size:12px}
+.missions .ico{width:15px;height:15px}
+.missions .task{justify-content:flex-start;padding:5px 0}
+.missions .task b{margin-left:auto;color:#ded5f8;font:700 12px system-ui}
+.task i{width:15px;height:15px;line-height:13px;font-style:normal;text-align:center;border:1px solid #706580;border-radius:50%}
+.missions .done b,.missions .done{color:#82eac4}
+.task.done i{background:#5bddb7;border-color:#80fad4;color:#10242c;font-weight:bold}
+@media(max-width:979px){.sidebar .goal{order:-1}}
+.shop-receipt{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:34px;text-align:left;flex-wrap:wrap}
+.shop-receipt [data-reroll]{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:auto;min-height:34px;border:1px solid #716193;border-radius:6px;
+  color:#e3d9ff;font:bold 12px system-ui;padding:4px 9px;background:#322847
+}
+.shop-receipt [data-reroll] small{color:#fff2be;font-size:11px}
+.shop-receipt [data-reroll]:enabled:hover{border-color:#ecd7ff;background:#49355e}
+#dialog:has(.report){
+  width:430px;max-width:94vw;max-height:94dvh;overflow:auto;
+  padding:0;background:linear-gradient(140deg,#252034,#10101f 78%);
+  border:1px solid #be9958;border-radius:16px;box-shadow:0 18px 64px #000a
+}
+#dialog:has(.report) #dialogtitle{
+  padding:14px 18px;margin:0;border-bottom:1px solid #b6995c;font:900 21px/1.35 "Noto Serif CJK JP",serif;
+  color:#fff1bf;letter-spacing:.12em;text-align:center;background:linear-gradient(90deg,#161124,#403141,#161124)
+}
+.report{font:500 13px/1.55 system-ui;color:#d2cce3;padding:0 16px}
+.report .score-art{
+  margin:0 -16px 13px;padding:18px 8px 15px;text-align:center;color:#fff;
+  text-shadow:0 2px 5px #120b21;
+  background:linear-gradient(#100e24aa,#100c2099 54%,#161226),var(--photo) center 49%/cover
+}
+.score-art span{font-weight:800;letter-spacing:.12em;color:#fff0c2}
+.score-art strong{display:block;font:900 clamp(27px,9vw,44px)/1.36 system-ui;font-variant-numeric:tabular-nums}
+.score-art strong small{font-size:.52em}
+.score-art>b{color:#ffde87;font-weight:800;letter-spacing:.1em}
+.score-art>small{font-size:12px;color:#ffefcb}
+.checkpoints{display:flex;gap:5px}
+.checkpoints span{flex:1;text-align:center;background:#312c40;border:1px solid #484259;border-radius:4px;color:#ada6bf;font-weight:800;font-size:12px;padding:4px 0}
+.checkpoints .passed{background:#153e3c;color:#92ffdd;border-color:#44856d}
+.checkpoints .here{color:#ffe0ad;border-color:#ca985c;background:#3f2b26}
+.report .outcome{font-weight:700;font-size:13px;color:#fff1d7;text-align:center;margin:10px 0}
+.run-values{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#443853;border:1px solid #443853;border-radius:8px;overflow:hidden}
+.run-values div{background:#181523;padding:8px 11px;font-size:12px}
+.run-values b{display:block;font:bold 18px/1.4 system-ui;color:var(--ink);overflow-wrap:anywhere}
+.report .run-build{margin:10px 0;padding-bottom:11px;border-bottom:1px solid #4c405e;font-size:12px;color:#e5ddf3}
+.report .carry{font-size:13px;color:#ede6f8}
+.report .carry b{color:#ffda89}
+.report [data-retry]{
+  color:#2c1a0a;background:linear-gradient(#ffe4a6,#efb061);border:1px solid #ffe3a5;
+  font:800 15px system-ui;border-radius:7px;min-height:46px
+}
+#dialog:has(.report) #dialogok{min-height:42px;background:none;border:0;margin:4px 0 8px}
+@media(prefers-reduced-motion:no-preference){
+  #runInfo::after{transition:width .28s}
+  #missionNotice:not([hidden]){animation:mission-award .24s ease-out}
+  @keyframes mission-award{from{opacity:0;transform:translateY(-5px)}}
+}
+.missions header{border:0;background:none}
+.live-record span{flex:1;text-align:center;font-size:11px;color:#cdc8de}
+.live-record span+span{border-left:1px solid #50445a}
+.live-record span b{display:block;font:800 16px/1.5 system-ui;color:#ffda94;overflow-wrap:anywhere}
+.breakdown{margin-top:8px;font-size:12px}
+.breakdown summary{color:#f4d192;cursor:pointer;padding:5px 0;font-weight:700}
+.breakdown>div{padding:6px 10px;background:#100f1b;border-radius:6px}
+.breakdown>div div{display:flex;justify-content:space-between;padding:3px 0}
+.breakdown>div div:last-child{border-top:1px dashed #625577;color:#ffdb8c}
+@media(max-width:385px){.heading #runInfo{font-size:10px;gap:4px}}
