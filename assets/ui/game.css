@@ -434,3 +434,8 @@ body>header .top{max-width:1340px}
 .manual summary{cursor:pointer;color:#ffde99;font-weight:700;padding:12px 0}
 .manual p{margin:0 0 12px}
 #dialog:has(.manual) #dialogok{position:sticky;bottom:0;background:#26304a}
+
+:is(#dialog,.panel) .draft-card.sold:disabled{opacity:1;filter:none;background:#101726;border-color:#303b51}
+.draft-card.sold>:is(.item-art,strong,span){opacity:.62;filter:saturate(.45)}
+:is(#dialog,.panel) .draft-card.sold>b{padding:0;border:0;color:#ffac98}
+.draft-card.sold>b em{border:1px solid #b06560;border-radius:4px;padding:4px 0;background:#381f29;font-weight:800}

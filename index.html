@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=1"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=2"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><div class="brand">パチ<i>ローグ</i></div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>遊技状況</h1><button type="button" id="runInfo"><span id="remaining"></span><small>成績 ›</small></button><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><span id="missionNotice" role="status" hidden></span><button id="lineBook" class="machtitle" aria-label="台帳を開く"><b>01</b><span>夜光都市</span><small>台帳</small></button><label class="cue-select">演出 <select id="cueMode" aria-label="演出カスタム">
@@ -606,17 +606,19 @@ function drawEquipment(){
     if(featured.length)draft.ids.push(featured[Math.floor(Math.random()*featured.length)]);
   }
   // The clear bonus is paid just after the stock is drawn.
-  refillDraft(draft,s.tickets+(starter?0:5),!starter);
+  fillOffers(draft,s.tickets+(starter?0:5),!starter);
   return draft;
 }
-function refillDraft(draft,budget,preferPair=false,slot=draft.ids.length,exclude=[]){
-  const pool=suits.map((_,i)=>i).filter(i=>!s.gear[i]&&!draft.ids.includes(i)&&!exclude.includes(i));
-  while(draft.ids.length<3&&pool.length){
+function fillOffers(draft,budget,preferPair=false){
+  // Draw once per shop. A manual reroll only replaces unsold slots.
+  const pool=suits.map((_,i)=>i).filter(i=>!s.gear[i]&&!draft.ids.includes(i));
+  for(let slot=draft.rerolled?0:draft.ids.length;slot<3&&pool.length;slot++){
+    if(draft.rerolled&&s.gear[draft.ids[slot]])continue;
     const affordable=pool.filter(i=>price(i)<=budget);
     const pairs=preferPair?affordable.filter(i=>partner(i)?.owned):[];
     const choices=pairs.length?pairs:affordable.length?affordable:pool;
     const id=choices[Math.floor(Math.random()*choices.length)];
-    draft.ids.splice(slot++,0,id);
+    draft.ids[slot]=id;
     pool.splice(pool.indexOf(id),1);
     preferPair=false;
   }
@@ -626,7 +628,7 @@ function draftAvailable(){
   return !!s.draft&&(s.draft.ids.length>0||s.gear.some(lv=>lv>0&&lv<3));
 }
 function canReroll(){
-  return !s.draft.rerolled&&s.draft.tab==='buy'&&s.draft.ids.length>0&&
+  return !s.draft.rerolled&&s.draft.tab==='buy'&&s.draft.ids.some(id=>!s.gear[id])&&
     s.gear.some((lv,i)=>!lv&&!s.draft.ids.includes(i));
 }
 function draftCards(){
@@ -634,7 +636,7 @@ function draftCards(){
   const owned=s.gear.map((lv,i)=>lv?i:-1).filter(i=>i>=0);
   const upgrade=tab==='upgrade';
   const receipt=last?suits[last.id].name+' Lv.'+last.lv+'　−'+last.cost+'枚':
-    s.draft.rerolled?'商品を入れ替えました':'チケットで何度でも購入・強化';
+    s.draft.rerolled?'商品を入れ替えました':'各装備は1点限り・強化はLv.3まで';
   const reroll=canReroll()?'<button type="button" data-reroll '+((busy||s.endRequested)&&s.phase==='play'?'disabled':'')+'>↻ 無料で入替 <small>1回</small></button>':'';
   const head='<div class="shop-bar"><div class="shop-tabs">'+
     '<button type="button" data-shop-tab="buy" aria-pressed="'+!upgrade+'" '+(!ids.length?'disabled':'')+'>購入</button>'+
@@ -643,11 +645,12 @@ function draftCards(){
     '<div class="shop-receipt" role="status" '+(last?'data-purchased':'')+'><span>'+receipt+'</span>'+reroll+'</div>';
   return head+(upgrade?owned:ids).map(id=>{
     const item=suits[id],lv=s.gear[id],cost=price(id),max=lv>=3;
-    const level=max?'Lv.3 MAX':lv?'Lv.'+lv+' → Lv.'+(lv+1):'';
-    const amount=item.amount(lv)+(max?'':' → '+item.amount(lv+1));
-    const label=max?'MAX':icon('ticket')+cost+'枚'+(s.tickets<cost?'<em>あと'+(cost-s.tickets)+'枚</em>':'');
-    return '<button class="reward draft-card" type="button" data-buy="'+id+'" style="--item-color:'+item.color+'" '+
-      (max||s.tickets<cost||(busy||s.endRequested)&&s.phase==='play'?'disabled':'')+'>'+itemArt(id)+'<strong>'+item.name+' <small>'+level+'</small></strong>'+
+    const sold=!upgrade&&lv>0;
+    const level=sold?'Lv.'+lv:max?'Lv.3 MAX':lv?'Lv.'+lv+' → Lv.'+(lv+1):'';
+    const amount=item.amount(lv)+(sold||max?'':' → '+item.amount(lv+1));
+    const label=sold?'<em>売り切れ</em>':max?'MAX':icon('ticket')+cost+'枚'+(s.tickets<cost?'<em>あと'+(cost-s.tickets)+'枚</em>':'');
+    return '<button class="reward draft-card'+(sold?' sold':'')+'" type="button" data-buy="'+id+'" style="--item-color:'+item.color+'" '+
+      (sold||max||s.tickets<cost||(busy||s.endRequested)&&s.phase==='play'?'disabled':'')+'>'+itemArt(id)+'<strong>'+item.name+' <small>'+level+'</small></strong>'+
       '<span>'+item.effect+' <span class="upgrade">'+amount+'</span>'+pairHint(id)+'</span><b>'+label+'</b></button>';
   }).join('');
 }
@@ -703,7 +706,7 @@ function selectDraft(event){
   const starter=s.phase==='starter',finishing=s.phase==='shop';
   if(button.hasAttribute('data-skip-draft')){
     if(!finishing&&!starter)return;
-    if(starter&&!s.draft.last)log('SHOP','初期装備の購入を見送り、チケットを持ち越しました。');
+    if(starter&&!s.gear.some(Boolean))log('SHOP','初期装備の購入を見送り、チケットを持ち越しました。');
     $('dialog').close();
     s.draft=null;
     if(finishing)finishShopping();
@@ -712,11 +715,9 @@ function selectDraft(event){
   }
   if(button.hasAttribute('data-reroll')){
     if(!canReroll()||busy||(s.endRequested&&!finishing))return;
-    const previous=s.draft.ids;
-    s.draft={ids:[],tab:'buy',rerolled:true};
-    refillDraft(s.draft,s.tickets,true,0,previous);
-    // When the pool is almost exhausted, keep enough old cards to fill three slots.
-    s.draft.ids.push(...previous.slice(0,3-s.draft.ids.length));
+    s.draft.rerolled=true;
+    delete s.draft.last;
+    fillOffers(s.draft,s.tickets,true);
     log('SHOP','無料で商品を入れ替えました。');
     railSound.cue('shop',.65,1.13);
   }else if(button.dataset.shopTab){
@@ -726,19 +727,13 @@ function selectDraft(event){
     if(!finishing&&(busy||s.endRequested))return;
     const id=Number(button.dataset.buy),lv=s.gear[id];
     if(!Number.isInteger(lv)||lv>=3)return;
-    const slot=s.draft.ids.indexOf(id);
-    const eligible=s.draft.tab==='upgrade'?lv>0:lv===0&&slot>=0;
+    const eligible=s.draft.tab==='upgrade'?lv>0:lv===0&&s.draft.ids.includes(id);
     if(!eligible)return;
     const cost=price(id);
     if(s.tickets<cost)return;
     s.tickets-=cost;
     equip(id);
     s.draft.last={id,lv:s.gear[id],cost};
-    if(!lv){
-      // Keep the other two offers in place, including across a reload.
-      s.draft.ids.splice(slot,1);
-      refillDraft(s.draft,s.tickets,false,slot);
-    }
     log('SHOP',suits[id].name+' Lv.'+s.gear[id]+'　チケット−'+cost+'枚');
     railSound.cue('shop');
   }
@@ -2521,7 +2516,7 @@ async function startSpin(p){
 }
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
 $('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};
-$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。台名を押すと各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備1つ、ランダムな装備1つから購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットが足りる限り何度でも購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は自動で補充されます。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器は空き保留と残り回転に余裕がある入賞を1回から2回の抽選に増やし、通常とRUSHそれぞれの残り回数から抽選した分だけ消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、無料で購入候補を入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常回転は各ラウンド20回まで（延長電源で24回）。目標達成でチケット5枚を獲得し、その後も残り回転の範囲で遊べます。RUSHは別枠で、通常残り0回でも継続します。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
+$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。台名を押すと各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備1つ、ランダムな装備1つから購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットで装備を購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は売り切れになります。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。アウトは玉代だけを消費。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器は空き保留と残り回転に余裕がある入賞を1回から2回の抽選に増やし、通常とRUSHそれぞれの残り回数から抽選した分だけ消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、未購入の候補だけを無料で入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。右打ちはラウンドの残り回転を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常回転は各ラウンド20回まで（延長電源で24回）。目標達成でチケット5枚を獲得し、その後も残り回転の範囲で遊べます。RUSHは別枠で、通常残り0回でも継続します。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で回転か資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
 $('dialogok').onclick=()=>{
   if(s.phase==='starter'&&!$('dialogbody').querySelector('.lobby'))showDraft();
   else $('dialog').close();
@@ -2588,11 +2583,8 @@ message(s.phase==='next'?'ROUND CLEAR　◆　目標達成':s.phase==='clear'?'�
 paint();
 rememberPairs();
 if(s.phase==='starter')s.draft??=drawEquipment();
-// One-purchase saves may contain owned items among the three random offers.
-if(s.draft&&!s.draft.tab){
-  s.draft={ids:s.draft.ids.filter(id=>!s.gear[id]),tab:'buy'};
-  refillDraft(s.draft,s.tickets);
-}
+// Preserve the original slots in older saves, including purchased equipment.
+if(s.draft&&!s.draft.tab)s.draft.tab=s.draft.ids.length?'buy':'upgrade';
 for(const ball of s.air)flights.push(makeFlight(ball));
 pump();
 if((s.phase==='starter'||s.phase==='shop')&&!$('dialog').open)showDraft();
