@@ -439,3 +439,62 @@ body>header .top{max-width:1340px}
 .draft-card.sold>:is(.item-art,strong,span){opacity:.62;filter:saturate(.45)}
 :is(#dialog,.panel) .draft-card.sold>b{padding:0;border:0;color:#ffac98}
 .draft-card.sold>b em{border:1px solid #b06560;border-radius:4px;padding:4px 0;background:#381f29;font-weight:800}
+
+/* Shared ledger control for the lobby and cabinet. */
+#lineBook,.lobby nav [data-guide]{
+  padding:0;border:1px solid #c69654;border-radius:8px;background:#111829;
+  box-shadow:0 2px 0 #593921,0 3px 6px #0005;min-height:40px;cursor:pointer;
+  transition:filter .15s
+}
+#lineBook{padding-left:8px;gap:7px;white-space:nowrap;letter-spacing:0}
+.book-action{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;
+  padding:0 10px;border-radius:6px;color:#39200d;text-shadow:0 1px #fff6;
+  background:linear-gradient(#fff2c7,#ffd888 53%,#eab460);
+  box-shadow:inset 0 1px #fff9;font:800 13px system-ui;white-space:nowrap
+}
+#lineBook .book-action{border-radius:0 6px 6px 0}
+.book-action::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-inline:1px 3px}
+#lineBook .ico,.lobby nav .book-action .ico{color:inherit;width:17px;height:17px;stroke-width:2.2}
+:is(#lineBook,.lobby nav [data-guide]):enabled:hover{filter:brightness(1.12)}
+:is(#lineBook,.lobby nav [data-guide]):active:enabled{transform:translateY(2px);box-shadow:none}
+:is(#lineBook,.lobby nav [data-guide]):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#lineBook:disabled{filter:grayscale(.8);opacity:.68;cursor:default}
+@media(max-width:480px){
+  #lineBook{font-size:13px;padding-left:6px;gap:5px}
+  .book-action{padding-inline:7px;font-size:12px;gap:4px}
+  #lineBook b{display:none}
+}
+@media(max-width:369px){
+  .machhead{padding-inline:4px}
+  #lineBook .ico{display:none}
+  .book-action{padding-inline:5px;font-size:11px}
+}
+.machine-specs{font-size:13px}
+.machine-specs h3{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin:0}
+.machine-specs h3 span{font-size:13px;color:var(--ink)}
+.machine-specs p{margin:5px 0;color:#eceaf8}
+.machine-specs dl{display:grid;grid-template-columns:1fr 1fr;margin:10px 0;gap:1px;background:#39405a;border:1px solid #39405a;border-radius:9px;overflow:hidden}
+.machine-specs dl div{padding:8px 12px;background:#141a2d}
+.machine-specs dt{font-size:12px}
+.machine-specs dd{font:800 21px/1.35 system-ui;font-variant-numeric:tabular-nums;color:var(--ivory);margin:0}
+.machine-specs table{border-spacing:0;border-radius:8px;overflow:hidden}
+.machine-specs :is(th,td){padding:6px 8px;border-bottom:1px solid #171427}
+.machine-specs thead th{background:#35324a;font-size:12px}
+.machine-specs tbody{font-weight:700;color:#fff}
+.machine-specs th:first-child{text-align:center}
+.machine-specs .silver{--tier:#d5e2ff}
+.machine-specs .red{--tier:#ff968a}
+.machine-specs .gold{--tier:#ffda78}
+.machine-specs tbody :is(th,td:last-child){color:var(--tier)}
+.machine-specs small{display:block;font-size:11px}
+#dialog:has(.ledger) #dialogok{
+  position:sticky;bottom:0;width:100%;min-height:44px;background:#26304a;
+  border-color:#687795;color:var(--ivory);box-shadow:0 8px 0 5px #10111d;font-size:14px
+}
+@media(max-width:419px){
+  .lobby .book-action span span{display:none}
+}
+@media(max-width:359px){
+  .lobby .brand{font-size:16px}
+}
