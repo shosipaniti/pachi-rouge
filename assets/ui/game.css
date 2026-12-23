@@ -492,8 +492,11 @@ body>header .top{max-width:1340px}
   position:sticky;bottom:0;width:100%;min-height:44px;background:#26304a;
   border-color:#687795;color:var(--ivory);box-shadow:0 8px 0 5px #10111d;font-size:14px
 }
-@media(max-width:419px){
+@media(max-width:449px){
   .lobby .book-action span span{display:none}
+}
+@media(max-width:389px){
+  #lineBook .book-action span span,.lobby .book-action .ico{display:none}
 }
 @media(max-width:359px){
   .lobby .brand{font-size:16px}
