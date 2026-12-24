@@ -186,7 +186,7 @@
 <script src="./assets/lines.js?v=1"></script>
 <script src="./assets/run.js?v=2"></script>
 <script src="./assets/myths.js?v=4"></script>
-<script src="./assets/sound/player.js?v=17"></script>
+<script src="./assets/sound/player.js?v=18"></script>
 <script>
 const $=id=>document.getElementById(id), paths={
  book:'<path d="M3 4q6-1 9 2 3-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"/>',
@@ -778,7 +778,14 @@ function soundEngine(){
     if(!audioBus){
       audioBus=context.createGain();
       audioBus.gain.value=.82;
-      audioBus.connect(context.destination);
+      // Catch overlapping effects without raising the level of ordinary shots.
+      const guard=context.createDynamicsCompressor();
+      guard.threshold.value=-6;
+      guard.knee.value=4;
+      guard.ratio.value=10;
+      guard.attack.value=.003;
+      guard.release.value=.12;
+      audioBus.connect(guard).connect(context.destination);
     }
     return {context,bus:audioBus};
   }catch{return null}
@@ -1553,7 +1560,8 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
   const folder=myth?'./assets/myths/':'./assets/films/';
   const layer=$('film'),path=folder+shot,still=layer.firstElementChild;
   const railReach=/^(gate-|bridge-|blackout-|crossing$|breach$|comeback$|prism-pass$)/.test(shot);
-  const version=railReach?'?v=18':shot==='jackpot-reveal'?'?v=17':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
+  const jackpotShot=shot==='jackpot-reveal'||shot.endsWith('-glory');
+  const version=jackpotShot?'?v=19':railReach?'?v=18':/^(switch-|express-(signal|terminus)$)/.test(shot)?'?v=14':'?v=13';
   const endFrame=path+'.webp'+version,limited=reduced();
   const resultShot=/-(win|miss)$/.test(shot);
   const startFrame=resultShot?path.replace(/-(win|miss)$/,'-approach')+'.webp'+version:path+'-open.webp'+version;
@@ -1573,6 +1581,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
         return;
       }
       cued=true;
+      if(jackpotShot&&!limited)railSound.duck(.89);
       // Prepare the result behind the movie only once the reveal is due.
       if((staged&&(!mobileMovies||limited))||video?.hidden)still.src=endFrame;
       onCue?.();
@@ -1603,8 +1612,8 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
       endTimer=setTimeout(finish,span+grace);
     }
     if(limited){
-      if(myth)railSound.cue(machine().theme+'-call',.6);
-      else if(shot==='jackpot-reveal')railSound.cue('jackpot-siren',.85);
+      if(jackpotShot)railSound.cue('jackpot-siren',.85);
+      else if(myth)railSound.cue(machine().theme+'-call',.6);
       else if(shot==='express-launch'||shot==='express-renew')railSound.cue('award',.72);
       const span=Math.min(1400,duration);
       schedule(span,0,Math.max(0,cueAt-span*.56));
@@ -1624,7 +1633,7 @@ function playFilm(shot,duration,onCue,cueAt=duration*.56){
     video.onerror=()=>{
       video.hidden=true;
       if(!staged||cued)still.src=endFrame;
-      if(shot==='jackpot-reveal'&&video.currentTime<.25)railSound.cue('jackpot-siren',.85);
+      if(jackpotShot&&video.currentTime<.25)railSound.cue('jackpot-siren',.85);
     };
     layer.append(video);video.src=movieSource(folder,shot,version);
     video.play().catch(()=>{
@@ -1654,7 +1663,7 @@ function preparePush(includeStrike=false){
     const video=shot.video;
     if(!reduced()&&!video.hasAttribute('src')){
       video.preload='auto';
-      video.src=movieSource('./assets/films/',shot.film,'?v=16');
+      video.src=movieSource('./assets/films/',shot.film,shot===pushShots.strike?'?v=19':'?v=16');
     }
   }
 }
@@ -1747,6 +1756,7 @@ async function waitForPush(){
   setPushCap('strike');
   showPushShot('strike');
   if(reduced())railSound.cue('relay',.75);
+  else railSound.duck(.32);
   await rest(reduced()?280:880);
   stopPushFilm();
   $('pushCap').firstElementChild.src='./assets/cutins/relay-rest.webp?v=8';

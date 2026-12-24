@@ -8,13 +8,17 @@ function createRailSound(getEngine, enabled) {
   const effects = ['dawn-alert', 'abyss-alert', 'lever', 'dawn-call', 'abyss-call', 'combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
-  let idleTimer;
+  const remixed = new Set(['pocket', 'stop', 'lock', 'signal', 'dawn-alert', 'abyss-alert', 'relay', 'jackpot-siren']);
+  // Seconds of headroom for the opening transient. Routine shots never duck the music.
+  const accents = {signal:.54, 'dawn-alert':.54, 'abyss-alert':.54, 'gold-signal':.52,
+    'dawn-call':.4, 'abyss-call':.4, lock:.3, relay:.32, 'jackpot-siren':.89};
+  let idleTimer, musicBus, duckUntil = 0;
   let engine, desired = null, music = null, intensity = 0;
 
   function load(name) {
     if (samples.has(name)) return Promise.resolve(samples.get(name));
     if (!loading.has(name)) {
-      const version = updated.has(name) ? 12 : 10;
+      const version = remixed.has(name) ? 13 : updated.has(name) ? 12 : 10;
       const job = fetch('./assets/sound/' + name + '.mp3?v=' + version).then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
@@ -43,14 +47,25 @@ function createRailSound(getEngine, enabled) {
     }
     music = null;
   }
+  // Both reach layers and any crossfade share the same envelope. Re-triggering
+  // extends the dip without restarting a track or changing its tension setting.
+  function duck(seconds) {
+    if (!musicBus || !audible()) return;
+    const now = engine.context.currentTime;
+    duckUntil = Math.max(duckUntil, now + seconds);
+    const level = musicBus.gain;
+    level.cancelScheduledValues(now);
+    level.setTargetAtTime(.60, now, .018);
+    level.setTargetAtTime(1, duckUntil, .16);
+  }
   function loop(buffer, volume, when, offset) {
-    const {context, bus} = engine;
+    const {context} = engine;
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(volume, when, .033);
-    source.connect(gain).connect(bus);
+    source.connect(gain).connect(musicBus);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start(when, offset % buffer.duration);
     return {source, gain};
@@ -68,7 +83,8 @@ function createRailSound(getEngine, enabled) {
       offset = (position(music, now) % bar) / bar * 4 * beat;
     }
     halt(.24);
-    const base = loop(buffer, [jackpot, 'spin-rush', 'rush-final'].includes(name) ? .40 : .31, now, offset);
+    const volume = name === 'spin-normal-rock' ? .24 : [jackpot, 'spin-rush', 'rush-final'].includes(name) ? .28 : .31;
+    const base = loop(buffer, volume, now, offset);
     const layers = [base];
     if (extra) layers.push(loop(extra, intensity * .35, now, offset));
     music = {source:base.source, layers, offset, start:now, name};
@@ -106,6 +122,10 @@ function createRailSound(getEngine, enabled) {
     if (!enabled()) return;
     engine = getEngine();
     if (!engine) return;
+    if (!musicBus) {
+      musicBus = engine.context.createGain();
+      musicBus.connect(engine.bus);
+    }
     if (engine.context.state === 'suspended') engine.context.resume().then(sync).catch(() => {});
     for (const name of [...effects, ...themes]) load(name);
     sync();
@@ -129,6 +149,7 @@ function createRailSound(getEngine, enabled) {
       }
       return;
     }
+    if (accents[name]) duck(accents[name]);
     playSample(buffer, volume, pitch, pan, delay);
   }
   function combo(index) {
@@ -152,5 +173,5 @@ function createRailSound(getEngine, enabled) {
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     source.start(context.currentTime + delay, ...region);
   }
-  return {prepare, cue, combo, sync, theme, idle, tension, resolveReach};
+  return {prepare, cue, combo, duck, sync, theme, idle, tension, resolveReach};
 }
