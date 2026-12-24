@@ -186,7 +186,7 @@
 <script src="./assets/lines.js?v=1"></script>
 <script src="./assets/run.js?v=2"></script>
 <script src="./assets/myths.js?v=4"></script>
-<script src="./assets/sound/player.js?v=18"></script>
+<script src="./assets/sound/player.js?v=19"></script>
 <script>
 const $=id=>document.getElementById(id), paths={
  book:'<path d="M3 4q6-1 9 2 3-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"/>',
@@ -935,6 +935,7 @@ function bounce(ball,x,y,r,restitution=.43){
   ball.x=x+nx*radius;ball.y=y+ny*radius;
   const speed=ball.vx*nx+ball.vy*ny;
   if(speed>=0)return;
+  ball.impact=Math.max(ball.impact,-speed);
   ball.vx=(ball.vx-(1+restitution)*speed*nx)*.99;
   ball.vy-=(1+restitution)*speed*ny;
   if(ny<-.96&&Math.abs(ball.vx)<6&&Math.abs(ball.vy)<8)ball.vx=dx<0?-8:8;
@@ -946,7 +947,7 @@ function wallContact(ball,[x,y,endX,endY],radius=1.4){
 }
 function ballPath(right,random=Math.random,bladeOpen=true){
   const x=right?449+(random()-.5)*36:113+(random()-.5)*40;
-  const ball={x,y:269,vx:right?-14+(random()-.5)*36:60+(random()-.5)*68,vy:60};
+  const ball={x,y:269,impact:0,vx:right?-14+(random()-.5)*36:60+(random()-.5)*68,vy:60};
   const frames=guide(right,ball);
   const pins=right?rightPins:leftPins,gate=right?tulip:heso;
   const dt=1/180;
@@ -966,7 +967,10 @@ function ballPath(right,random=Math.random,bladeOpen=true){
       bounce(ball,windmill.x,windmill.y,windmill.r,.57);
       if(crosses(prev,ball,gate))entered=true;
     }
-    if(step%3===0||entered)frames.push({x:ball.x,y:ball.y});
+    if(step%3===0||entered){
+      frames.push({x:ball.x,y:ball.y,impact:ball.impact});
+      ball.impact=0;
+    }
     if(entered||ball.y>455||ball.x<54||ball.x>501)break;
   }
   return {frames,entered,throughFrame,gateFrame};
@@ -1339,7 +1343,7 @@ function makeFlight(ball){
   }
   // Both paths coincide until the shutter. Decide there, using its shared state.
   const path=route(false);
-  return {ball,path,openPath:ball.right?route(true):null,passed:false,atGate:false,
+  return {ball,path,openPath:ball.right?route(true):null,passed:false,atGate:false,nextTap:0,
     start:performance.now(),position:path.frames[0]};
 }
 function fire(now){
@@ -1351,7 +1355,7 @@ function fire(now){
   s.air.push(ball);
   flights.push(makeFlight(ball));
   busy=true;
-  persist();render();railSound.cue('launch',.68,.97+(ball.id%5)*.015,-.34);
+  persist();render();railSound.cue('launch',.72,.96+(ball.seed%9)*.01,-.34);
 }
 function entrySignal(gold=false){
   if(s.machine)mythAlert(gold,spinning);
@@ -1378,11 +1382,12 @@ function land(flight){
   const ball=flight.ball;
   s.air=s.air.filter(item=>item.id!==ball.id);
   const caught=flight.path.entered&&(!ball.right||s.rush>0);
+  const exitX=flight.path.frames.at(-1).x;
+  railSound.cue('ball-return',caught ? .39 : .60,.94+(ball.seed%7)*.02,(exitX-280)/440);
   if(caught){
     autoFeed=false;
     reserveEntry(ball);
   }else{
-    railSound.cue('drain',.37,.96+(ball.id%4)*.025);
     log('OUT','アウトに落下。');
     if(!spinning&&!s.stock.length){s.last='アウト　・　入賞なし';message(s.last)}
   }
@@ -1485,6 +1490,20 @@ function pump(){
   scheduleFeed();
   if(!spinning&&!flights.length&&!s.stock.length)railSound.idle();
 }
+function playContacts(flight,index){
+  // Collapse rapid chatter to one impact. Skip stale contacts on a slow frame
+  // or when returning to a backgrounded tab.
+  const frames=flight.path.frames;
+  let hit;
+  for(let n=Math.max(flight.checked??0,index-6);n<=index&&n<frames.length;n++){
+    const pt=frames[n];
+    if(pt.impact>37&&(!hit||pt.impact>hit.impact))hit=pt;
+  }
+  flight.checked=index+1;
+  if(!hit||index<flight.nextTap)return;
+  flight.nextTap=index+8;
+  railSound.pinTap(hit.impact,hit.x,flight.ball.seed+Math.round(hit.y));
+}
 function tick(now){
   animation=0;
 
@@ -1503,6 +1522,7 @@ function tick(now){
         persist();
       }
     }
+    playContacts(flight,index);
     const frames=flight.path.frames;
     if(!flight.ball.right&&!reduced()){
       for(let n=flight.wheelChecked??0;n<Math.min(index+1,frames.length);n++){

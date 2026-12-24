@@ -5,10 +5,10 @@ function createRailSound(getEngine, enabled) {
   const reach = 'reach-pulse-rock', counter = 'reach-tension-rock', beat = 60 / 160;
   const jackpot = 'jackpot-rock';
   const themes = ['spin-normal-rock', reach, counter, 'spin-rush', 'rush-final', jackpot];
-  const effects = ['dawn-alert', 'abyss-alert', 'lever', 'dawn-call', 'abyss-call', 'combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'launch', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
+  const effects = ['launch', 'pin-taps', 'ball-return', 'dawn-alert', 'abyss-alert', 'lever', 'dawn-call', 'abyss-call', 'combo', 'express-relay', 'outage', 'next-stop', 'gold-signal', 'rewind', 'heartbeat', 'pocket', 'drain', 'signal', 'relay', 'reach-arrival', 'reach-release',
     'stop', 'step', 'depart', 'lock', 'prompt', 'award', 'collect', 'shop', 'vibration', 'ui', 'jackpot-siren'];
   const updated = new Set(['spin-normal-rock', 'spin-rush', jackpot, 'reach-arrival', 'award', 'jackpot-siren']);
-  const remixed = new Set(['pocket', 'stop', 'lock', 'signal', 'dawn-alert', 'abyss-alert', 'relay', 'jackpot-siren']);
+  const remixed = new Set(['launch', 'pocket', 'stop', 'lock', 'signal', 'dawn-alert', 'abyss-alert', 'relay', 'jackpot-siren']);
   // Seconds of headroom for the opening transient. Routine shots never duck the music.
   const accents = {signal:.54, 'dawn-alert':.54, 'abyss-alert':.54, 'gold-signal':.52,
     'dawn-call':.4, 'abyss-call':.4, lock:.3, relay:.32, 'jackpot-siren':.89};
@@ -134,23 +134,26 @@ function createRailSound(getEngine, enabled) {
     if (!engine || !enabled() || document.hidden) return;
     const buffer = samples.get(name);
     if (!buffer || !audible()) {
-      // Give a cold first shot an immediate cue during audio unlock.
+      // Never play a late launch over the first pin contact.
       if (name === 'launch') {
-        const {context, bus} = engine, now = context.currentTime;
-        const sweep = context.createOscillator(), hit = context.createGain();
-        sweep.type = 'sine';
-        sweep.frequency.setValueAtTime(465, now);
-        sweep.frequency.exponentialRampToValueAtTime(92, now + .028);
-        hit.gain.setValueAtTime(.13, now);
-        hit.gain.exponentialRampToValueAtTime(.0001, now + .052);
-        sweep.connect(hit).connect(bus);
-        sweep.onended = () => { sweep.disconnect(); hit.disconnect(); };
-        sweep.start(now); sweep.stop(now + .055);
+        const fired = performance.now();
+        load(name).then(sample => {
+          if (sample && audible() && performance.now() - fired < 85)
+            playSample(sample, volume, pitch, pan, 0);
+        });
       }
       return;
     }
     if (accents[name]) duck(accents[name]);
     playSample(buffer, volume, pitch, pan, delay);
+  }
+  function pinTap(speed, x, variant) {
+    const buffer = samples.get('pin-taps');
+    if (!buffer || !audible()) return;
+    // Three distinct impacts, each in a 100 ms slot with a silent tail.
+    const volume = .26 + .43 * Math.min(1, speed / 245);
+    const pan = Math.max(-.62, Math.min(.62, (x - 280) / 310));
+    playSample(buffer, volume, .94 + (variant % 11) * .012, pan, 0, (variant % 3) * .1, .1);
   }
   function combo(index) {
     if (!audible()) return;
@@ -173,5 +176,5 @@ function createRailSound(getEngine, enabled) {
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     source.start(context.currentTime + delay, ...region);
   }
-  return {prepare, cue, combo, duck, sync, theme, idle, tension, resolveReach};
+  return {prepare, cue, pinTap, combo, duck, sync, theme, idle, tension, resolveReach};
 }
