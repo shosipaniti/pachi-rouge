@@ -94,6 +94,9 @@ function showRunReport(){
   const values=[['大当り',fmt(stats.wins)+'回'],['最高連チャン',stats.streak?stats.streak+'連':'—'],
     ['最高倍率',stats.highest?mx(stats.highest):'—'],['最大配当',fmt(stats.largest)+'円']];
   const combos=lines.pairs.filter(pair=>lines.ready(pair,s.gear)).map(pair=>pair.name);
+  const rounds=Object.values(stats.rounds);
+  const charges=rounds.reduce((total,r)=>total+(r.charges||0),0);
+  const chargeTotal=rounds.reduce((total,r)=>total+(r.chargeTotal||0),0);
   const reward=ended?'<p class="carry">次の挑戦はチケット<b>'+ (5+s.bestClear)+'枚</b>で開始。遊技記録と解放した能力は残ります。</p>'+
     '<button type="button" data-retry>台と装備を選んでもう一度</button>':'';
   showDialog(banner,'<div class="report" style="--ink:'+machine().color+'">'+
@@ -106,6 +109,7 @@ function showRunReport(){
     (stats.breakdown?'<details class="breakdown"><summary>最大配当の内訳</summary><div></div></details>':'')+
     (stats.partial?'<small>成績はこの更新後の遊技分です。</small>':'')+
     '<p class="run-build">課題報酬　計＋'+stats.earned+'枚　／　装備 '+s.gear.filter(Boolean).length+'種'+
+    (charges?'<br>チャージ '+charges+'回　＋'+fmt(chargeTotal)+'円':'')+
     (combos.length?'<br>覚醒　'+combos.join('・'):'')+'</p>'+
     (ended?reward:missionList())+'</div>',ended?'盤面を見る':'戻る');
   if(stats.breakdown){

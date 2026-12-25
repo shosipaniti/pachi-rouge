@@ -501,3 +501,30 @@ body>header .top{max-width:1340px}
 @media(max-width:359px){
   .lobby .brand{font-size:16px}
 }
+
+/* Matching reel artwork on the two extra-symbol upgrades. */
+.item-art.extra-digit{
+  background-image:url(../cutins/rail-symbols.webp);background-size:900% 300%;
+  filter:drop-shadow(0 0 5px var(--item-color,#ffac65))
+}
+#charge:not([hidden]){
+  position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;pointer-events:none;
+  background:radial-gradient(ellipse at center,#172865f5 0%,#0b1639e6 37%,transparent 75%);
+  font:italic 1000 6.7cqw/1.1 system-ui;color:#fff;text-align:center;
+  text-shadow:0 .5cqw #071643,0 0 2cqw #36dfff;isolation:isolate
+}
+#charge::before{
+  position:absolute;content:"";inset:30% 4%;z-index:-1;transform:skewY(-5deg);
+  background:linear-gradient(90deg,transparent,#009ac4ba 15%,#102457 50%,#009ac4ba 85%,transparent);
+  border-block:.55cqw solid #c0ffff;box-shadow:0 0 2cqw #18ffff,inset 0 0 2cqw #18ffff;
+  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)
+}
+#charge span{letter-spacing:.12em;-webkit-text-stroke:.14cqw #96faff}
+#charge b{font:italic 1000 8.2cqw/1.15 system-ui;color:#ffef9a;text-shadow:0 .55cqw #883000,0 0 1.6cqw #fa8122}
+@media(prefers-reduced-motion:no-preference){
+  #charge:not([hidden]){animation:charge-in .3s ease-out both}
+  @keyframes charge-in{from{transform:scale(.65);opacity:0}65%{transform:scale(1.09)}to{transform:scale(1);opacity:1}}
+}
+.cabinet .screen .overlay{top:0}
+.cabinet .screen .screenmsg{bottom:0}

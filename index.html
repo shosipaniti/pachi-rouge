@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=4"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=5"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><div class="brand">パチ<i>ローグ</i></div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>遊技状況</h1><button type="button" id="runInfo"><span id="remaining"></span><small>成績 ›</small></button><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><span id="missionNotice" role="status" hidden></span><button id="lineBook" class="machtitle" aria-label="スペック・記録" aria-haspopup="dialog" aria-controls="dialog"><b>01</b><span>夜光都市</span><span class="book-action"><i data-icon="book"></i><span>スペック<span>・記録</span></span></span></button><label class="cue-select">演出 <select id="cueMode" aria-label="演出カスタム">
@@ -138,9 +138,9 @@
 </select></label></div><div class="cabinet" id="cabinet">
   <b class="crown">夜光都市</b>
   <div class="screen" id="screen">
-      <canvas id="scene" width="960" height="540" aria-label="遊技画面と3つの図柄"></canvas>
+      <canvas id="scene" width="960" height="540" aria-label="3×3の図柄。横3本と斜め2本で抽選"></canvas>
       <i class="rim-lamps" aria-hidden="true"></i>
-      <i class="reel-clamps" aria-hidden="true"></i>
+      <div id="charge" role="status" hidden><span>チャージ</span><b></b></div>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="film" hidden aria-hidden="true"><img alt=""></div>
       <div id="mythFx" hidden><i></i><i></i><i></i></div>
@@ -183,8 +183,9 @@
 <aside class="sidebar"><section class="panel"><div class="panelhead"><h2><i data-icon="shop"></i>装備</h2><span class="micro" id="shopLabel"></span></div><div class="panelbody"><div class="shopnote"><span id="shopNote"></span><b id="ticketcount"></b></div><div id="draftCards"></div><p class="effect" id="reliefStatus" hidden></p><div id="pairStatus"></div><p id="rushRates"></p><div class="items" id="items"></div></div></section><section class="panel goal"><div class="live-record" id="liveRecord"></div><article id="missions"></article></section></aside></div>
 <footer><span>パチローグ &nbsp; · &nbsp; ARCADE SYSTEM</span><span id="saveStatus">自動セーブ対応</span></footer></main>
 <dialog id="dialog" aria-labelledby="dialogtitle"><h2 id="dialogtitle"></h2><div id="dialogbody"></div><button class="minor" id="dialogok">閉じる</button></dialog>
+<script src="./assets/reels.js?v=1"></script>
 <script src="./assets/lines.js?v=1"></script>
-<script src="./assets/run.js?v=3"></script>
+<script src="./assets/run.js?v=4"></script>
 <script src="./assets/myths.js?v=4"></script>
 <script src="./assets/sound/player.js?v=19"></script>
 <script>
@@ -194,6 +195,12 @@ const $=id=>document.getElementById(id), paths={
 const icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+paths[n]+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
 function itemArt(id){
+  if(id===sevenItem||id===threeItem){
+    const n=id===sevenItem?7:3;
+    return '<i aria-hidden="true" class="item-art extra-digit" style="background-position:'+(n-1)*12.5+'% 0"></i>';
+  }
+  // The last sprite on the original sheet is a ticket, not equipment.
+  if(id==='ticket')id=19;
   return '<i aria-hidden="true" class="item-art" style="background-position:'+(id%5)*25+'% '+Math.floor(id/5)*100/3+'%"></i>';
 }
 const scene=$('scene'),c=scene.getContext('2d'),W=scene.width,H=scene.height;
@@ -204,8 +211,20 @@ function movieSource(folder,shot,version){
   return folder+(mobileMovies?'mobile/':'')+shot+'.mp4'+version;
 }
 const reelMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const strip=[1,2,3,4,5,6,7,8,9],silverDigits=[2,4,6,8];
-let digits=[7,7,7],hot=false,particles=0,reelInk=0;
+const silverDigits=[2,4,6,8];
+let boardView=reels.legacy([3,8,5]),hot=false,particles=0,reelInk=0;
+function stopBoard(p,revival=false){
+  boardView=p.board||reels.legacy(p.result);
+  if(revival){
+    const [l,,r]=boardView.stops;
+    const miss=boardView.miss??reels.layout(0).strips[1].indexOf(p.falseStop);
+    boardView={...boardView,stops:[l,miss,r]};
+  }
+  hot=p.win&&!revival;
+  reelPositions=null;
+  const rows=[-1,0,1].map(i=>reels.values(boardView,[i,i,i]).join(' '));
+  $('scene').setAttribute('aria-label','図柄 '+rows.join(' ／ ')+(hot?' '+reels.names[boardView.line]+'揃い':''));
+}
 let reelPositions=null,signalCount=0;
 function symbolMetal(n,inkLevel){
   if(n===7)return 'gold';
@@ -277,42 +296,68 @@ function paint(time=0,tracks=[],impact=null){
   shade.addColorStop(0,'#06082074');shade.addColorStop(.42,'#0c041926');shade.addColorStop(1,'#08042070');
   c.fillStyle=shade;c.fillRect(0,0,W,H);
   if(!s.machine&&(moving||particles))railLights(time+particles*18,rush,signalCount);
-  c.save();
-  // Move the three winning symbols together, leaving the scenery and cabinet still.
+  const strips=reels.layout(boardView.code).strips;
+  const path=reels.paths[boardView.line];
+  const highlight=path&&(hot||tracks.length&&time>=tracks[2].stop);
   const shake=impact===null?0:Math.max(0,1-impact/520);
-  if(impact!==null){
-    c.translate(14*shake*Math.sin(impact*.085)+5*Math.sin(impact*2*Math.PI/reachStopMs),
-                7*shake*Math.cos(impact*.11));
+  const spacing=134,axis=269;
+  const point=(lane,row)=>[224+256*lane,axis+spacing*row];
+  // Translucent glass keeps each machine's scenery visible through the reels.
+  c.save();
+  c.fillStyle='#060a1f60';
+  for(let lane=0;lane<3;lane++){
+    const [x]=point(lane,0);
+    c.beginPath();c.roundRect(x-109,66,218,406,24);c.fill();
+    c.strokeStyle='#bde8ff30';c.lineWidth=2;c.stroke();
+    for(const y of [axis-spacing/2,axis+spacing/2]){
+      c.fillStyle='#e6ebff29';c.fillRect(x-87,y,174,2);
+    }
+    c.fillStyle='#060a1f60';
+  }
+  if(highlight){
+    const glow=c.createLinearGradient(80,0,880,0);
+    const colors=hot?['#ff555a','#ffdd61','#90ffee','#629bff','#fe94ff']:['#ff9833','#fff8a0','#ff9833'];
+    colors.forEach((color,i)=>glow.addColorStop(i/(colors.length-1),color));
+    c.beginPath();
+    c.moveTo(...point(0,path[0]));
+    c.lineTo(...point(2,path[2]));
+    c.lineWidth=18;c.strokeStyle=glow;c.shadowColor=hot?'#59deff':'#ff7300';c.shadowBlur=22;c.stroke();
+    c.strokeStyle='#fffce0';c.lineWidth=5;c.stroke();
+    for(const lane of [0,1,2]){
+      const [x,y]=point(lane,path[lane]);
+      c.beginPath();c.roundRect(x-102,y-64,204,128,22);
+      c.fillStyle=hot?'#3058a4b8':'#973b0788';c.fill();
+      c.lineWidth=5;c.strokeStyle=glow;c.stroke();
+    }
+    c.shadowBlur=0;
   }
   for(let lane=0;lane<3;lane++){
-    const x=202+278*lane,pos=reelPositions?.[lane]??digits[lane]-1;
+    const strip=strips[lane],pos=reelPositions?.[lane]??boardView.stops[lane];
     const locked=!tracks.length||time>=tracks[lane].stop;
     const elapsed=time-tracks[lane]?.stop;
-    const kick=locked&&moving&&elapsed<270 ? .13*Math.sin(elapsed*Math.PI/135)*(1-elapsed/270):0;
-    const base=Math.floor(pos);
-    const scale=locked?1.09+kick:1.02;
+    const kick=locked&&moving&&elapsed<270 ? .07*Math.sin(elapsed*Math.PI/135)*(1-elapsed/270):0;
+    const [x]=point(lane,0);
     c.save();
-    if(!locked){
-      c.beginPath();c.rect(x-140,0,280,H);c.clip();
-    }
-    for(let i=locked?0:-1;i<=(locked?0:2);i++){
-      const n=strip[(base+i+9)%9],offset=base+i-pos;
-      if(Math.abs(offset)>1.35)continue;
-      c.globalAlpha=Math.max(.06,1-.84*offset*offset);
-      if(impact!==null){
-        const size=scale+shake*.15*Math.sin(impact*.026-1.3);
-        drawSymbol(n,x,269,size,true);
-        if(shake){
-          c.globalCompositeOperation='lighter';
-          c.globalAlpha=.34*shake;
-          for(const side of [-1,1])drawSymbol(n,x+side*18*shake,269-side*8*shake,size,true);
-        }
-      }else drawSymbol(n,x,269-offset*326,scale*(1-.10*offset*offset),hot);
+    if(!locked){c.beginPath();c.rect(x-114,66,228,406);c.clip()}
+    for(let i=Math.floor(pos)-1;i<=Math.floor(pos)+2;i++){
+      const offset=i-pos;
+      if(Math.abs(offset)>=1.6)continue;
+      const selected=highlight&&locked&&offset===path[lane];
+      const n=reels.at(strip,i);
+      const y=axis+offset*spacing;
+      c.globalAlpha=highlight&&!selected&&locked ? .46:1;
+      if(!locked)c.globalAlpha*=Math.min(1,(1.6-Math.abs(offset))*1.75);
+      const scale=(selected ? .54:locked ? .49:.46)+kick;
+      if(selected&&impact!==null){
+        const dx=10*shake*Math.sin(impact*.085)+3*Math.sin(impact*2*Math.PI/reachStopMs);
+        const dy=5*shake*Math.cos(impact*.11);
+        drawSymbol(n,x+dx,y+dy,scale+shake*.1*Math.sin(impact*.026-1.3),true);
+      }else drawSymbol(n,x,y,scale,selected&&hot);
     }
     c.restore();
-    if(locked&&moving){
+    if(locked&&moving&&elapsed<240){
       const glint=Math.max(0,Math.cos(elapsed*.009));
-      if(glint>.15)flare(x+66,147,glint*38,'#ffd588');
+      if(glint>.15)flare(x+46,axis+(highlight?path[lane]*spacing:0)-48,glint*27,'#ffd588');
     }
   }
   c.restore();
@@ -343,11 +388,17 @@ const starterCoil=10, stockItem=11, parallelItem=12, payoutItem=13;
 const holdCapacity=(lv=s.gear[stockItem])=>4+(machine().stock||0)+4*lv;
 const parallelChance=(lv=s.gear[parallelItem])=>[0,.25,.50,1][lv];
 const jackpotBoost=(lv=s.gear[payoutItem])=>[1,1.30,1.60,2][lv];
+const sevenItem=19,threeItem=20;
+const stripCode=(sevens=s.gear[sevenItem],threes=s.gear[threeItem])=>4*sevens+threes;
+const chargeOdds=6;
+// Four charges net 800 yen after the default 60 shots at two yen each.
+const chargePayout=bet=>bet*23/5;
+const oddsText=odds=>Number.isInteger(odds)?'1/'+odds:'約1/'+Number(odds.toFixed(2));
 const reliefThreshold=8;
 const reliefOdds=[null,15,13,11];
-function normalOdds(misses=s.normalMisses,level=s.gear[starterCoil]){
+function normalOdds(misses=s.normalMisses,level=s.gear[starterCoil],code=stripCode()){
   const odds=misses>=reliefThreshold&&level?reliefOdds[level]:machine().odds;
-  return odds*(lines.ready(lines.pairs[5],s.gear)?2:1);
+  return odds*(lines.ready(lines.pairs[5],s.gear)?2:1)*9/reels.layout(code).weights.length;
 }
 function nextMissCount(count,spin){
   if(spin.wasRush)return count;
@@ -374,11 +425,16 @@ const suits=[
   {name:'延長チケット',cost:7,color:'#c2a4ff',glyph:'repeat',effect:'次の突入・継続で追加する右打ち回数',amount:lv=>'＋'+lv+'回'},
   {name:'緋色の転写箔',cost:5,color:'#ff8b82',glyph:'activity',effect:'銀図柄を赤に染め、染めた図柄の大当り配当 ×'+inkPayout,amount:lv=>lv?silverDigits.slice(0,lv).join('・')+'番':'対象なし'},
   {name:'朱印の配当盤',cost:7,color:'#ffa79f',glyph:'money',effect:'赤図柄の大当り配当（転写した赤も対象）',amount:lv=>mx(redPayout(lv))},
-  {name:'始動ブースター',cost:4,color:'#84dafa',glyph:'target',effect:'通常時に8回連続で外した後の初当たり確率',amount:lv=>'1/'+normalOdds(reliefThreshold,lv)},
+  {name:'始動ブースター',cost:4,color:'#84dafa',glyph:'target',effect:'通常時に8回連続で外した後の初当たり確率',amount:lv=>oddsText(normalOdds(reliefThreshold,lv))},
   {name:'多段保留庫',cost:3,color:'#8edcfe',glyph:'repeat',effect:'通常・RUSH共通の保留上限',amount:lv=>holdCapacity(lv)+'個'},
   {name:'並列抽選器',cost:5,color:'#b8a1ff',glyph:'activity',effect:'1球の入賞で2回抽選する確率（空き保留2個以上）',amount:lv=>Math.round(parallelChance(lv)*100)+'%'},
   {name:'大当り増幅器',cost:5,color:'#ffd17c',glyph:'money',effect:'すべての大当り配当に掛かる倍率',amount:lv=>mx(jackpotBoost(lv))},
-  ...specialGear.map(item=>({...item,amount:lv=>mx(item.rates[lv])}))
+  ...specialGear.map(item=>({...item,amount:lv=>mx(item.rates[lv])})),
+  ...[7,3].map(n=>({
+    name:n===7?'黄金の増刷機':'紅蓮の増刷機',cost:n===7?5:4,color:n===7?'#ffda76':'#ff9481',
+    effect:'通常時、図柄「'+n+'」を左→右→中央に追加。初当たり',
+    amount:lv=>oddsText(normalOdds(s.normalMisses,s.gear[starterCoil],n===7?stripCode(lv):stripCode(undefined,lv)))
+  }))
 ];
 // Left play averages one entry per three shots. Keep the former 20/24-spin pacing.
 const roundBalls=60, extendedBalls=72;
@@ -549,11 +605,14 @@ function machineSpecs(){
     <h3>機種スペック<span>${m.name}・${m.kind}型</span></h3>
     <p>${m.detail.replace(/^初当たり1\/\d+。/,'')}</p>
     <dl>
-      <div><dt>初当たり確率</dt><dd>1/${normalOdds()}</dd></div>
+      <div><dt>初当たり確率</dt><dd>${oddsText(normalOdds())}</dd></div>
       <div><dt>RUSH突入率</dt><dd>${entryPct()}%</dd></div>
       <div><dt>RUSH中の当選確率</dt><dd>約1/${(1/rushHit()).toFixed(2)}</dd></div>
       <div><dt>保留上限</dt><dd>${holdCapacity()}個</dd></div>
     </dl>
+    <p>3×3図柄　横3本・斜め2本で大当たり</p>
+    ${s.gear[sevenItem]||s.gear[threeItem]?`<p>通常時の図柄数　「7」が${3+s.gear[sevenItem]}個・「3」が${3+s.gear[threeItem]}個（全列合計）</p>`:''}
+    <p>通常時の外れの1/${chargeOdds}でチャージ　＋${fmt(chargePayout(stake()))}円</p>
     <table aria-label="RUSHの振り分けと継続率">
       <thead><tr><th>RUSH</th><th>振り分け</th><th>右打ち</th><th>継続率</th></tr></thead>
       <tbody>${tiers}</tbody>
@@ -637,6 +696,7 @@ function drawEquipment(){
   if(starter){
     const featured=[stockItem,parallelItem,payoutItem].filter(i=>price(i)<=s.tickets);
     if(featured.length)draft.ids.push(featured[Math.floor(Math.random()*featured.length)]);
+    draft.ids.push(Math.random()<.5?sevenItem:threeItem);
   }
   // The clear bonus is paid just after the stock is drawn.
   fillOffers(draft,s.tickets+(starter?0:5),!starter);
@@ -691,7 +751,7 @@ function refreshDraft(){
   const shop=$('dialogbody').querySelector('[data-shop-cards]');
   if(shop)shop.innerHTML=draftCards();
   const balance=$('dialogbody').querySelector('.balance');
-  if(balance)balance.innerHTML=itemArt(19)+'<b>'+s.tickets+'</b>枚';
+  if(balance)balance.innerHTML=itemArt('ticket')+'<b>'+s.tickets+'</b>枚';
 }
 function renderShop(){
   updateLinePanel();
@@ -702,7 +762,7 @@ function renderShop(){
   const status=$('reliefStatus');
   status.hidden=!s.gear[starterCoil];
   status.textContent=s.normalMisses>=reliefThreshold?'始動ブースター発動中　◆　次の初当たりまで':'始動ブースター　◆　あと'+(reliefThreshold-s.normalMisses)+'回連続で外れると発動';
-  $('rushRates').innerHTML='<span>基本配当 <b>'+fmt(stake()*BASE_AWARD)+'円</b></span><span>初当り <b>1/'+normalOdds()+'</b></span>'+
+  $('rushRates').innerHTML='<span>基本配当 <b>'+fmt(stake()*BASE_AWARD)+'円</b></span><span>初当り <b>'+oddsText(normalOdds())+'</b></span>'+
     '<small>RUSH継続率</small><span class="tiers">'+Object.keys(rushTiers).map(id=>{
       const spec=rushSpec(id);
       return '<span class="'+id+'">'+spec.label+' <b>'+continuation(spec.spins)+'</b></span>';
@@ -802,7 +862,7 @@ function soundEngine(){
 const railSound=createRailSound(soundEngine,()=>sound);
 document.addEventListener('pointerdown',railSound.prepare,{capture:true,passive:true});
 document.addEventListener('keydown',railSound.prepare,{capture:true});
-const rest=ms=>new Promise(r=>setTimeout(r,ms)),randomDigit=()=>1+Math.floor(Math.random()*9),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rest=ms=>new Promise(r=>setTimeout(r,ms)),reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cutinMotifs={
   signal:['100% 0%','#ff7367','#a5203b'],eyes:['100% 0%','#fff097','#a5221d'],
   conductor:['0% 0%','#ffd688','#941b18'],express:['100% 100%','#9ae7ff','#2868ac'],
@@ -1114,12 +1174,9 @@ function drawSpin(wasRush=s.rush>0,bet=stake()){
   const color=holdColor(win);
   const strong=strongHold(color);
   const reach=strong||win||ant||vib||Math.random()<.095;
-  const left=randomDigit();
-  const otherDigit=n=>1+(n-1+1+Math.floor(Math.random()*8))%9;
-  const right=reach?left:otherDigit(left);
-  // The symbol strip wraps from 9 to 1 in both directions.
-  const neighbor=()=>strip[(left-1+(Math.random()<.5?-1:1)+strip.length)%strip.length];
-  const middle=win?left:reach?neighbor():randomDigit();
+  const board=reels.draw(wasRush?0:stripCode(),reach,win);
+  const result=reels.values(board);
+  const charge=!wasRush&&!win&&Math.random()<1/chargeOdds;
   const specialChance=ant||vib ? .50 : .25;
   const special=strong||(reach && Math.random()<specialChance);
   const expressChance=special ? .37 : .16;
@@ -1133,10 +1190,11 @@ function drawSpin(wasRush=s.rush>0,bet=stake()){
   const clockLead=special&&Math.random()<.35;
   const enter=win&&!wasRush&&Math.random()*100<entryPct();
   // The extra stop is presentation only. Keep the actual winning strip intact for settlement and reloads.
-  const falseStop=win&&!wasRush&&(!special||route==='midnight')&&Math.random()<(special ? .24 : .4)*(machine().revival||1)?neighbor():null;
+  const revive=win&&!wasRush&&(!special||route==='midnight')&&Math.random()<(special ? .24 : .4)*(machine().revival||1);
+  const falseStop=revive?reels.at(reels.layout(board.code).strips[1],board.miss+reels.paths[board.line][1]):null;
   const tier=enter?drawRushTier():null;
   const p={win,ant,vib,reach,special,express,route,clockLead,falseStop,enter,tier,
-    inkLevel:s.gear[8],color,wasRush,rushLeft:wasRush?s.rush:0,b:bet,award:BASE_AWARD,result:[left,middle,right]};
+    inkLevel:s.gear[8],color,wasRush,rushLeft:wasRush?s.rush:0,b:bet,award:BASE_AWARD,board,result,charge};
   if(win&&vib&&lines.ready(lines.pairs[1],s.gear))p.surge=[2,3,5][Math.floor(Math.random()*3)];
   // Consume the same random values for every preset. Cosmetic cues never change awards.
   p.show=planShow(p,$('cueMode').value,Math.random(),Math.random(),Math.random());
@@ -1206,7 +1264,8 @@ function settle(p){
     if(p.falseStop&&!p.wasRush)s.book.revival=true;
   }
   const payout=p.b*(p.award??4);
-  const gain=p.win?Math.round(payout*rate):0;
+  const charge=p.charge&&!p.win&&!p.wasRush;
+  const gain=p.win?Math.round(payout*rate):charge?chargePayout(p.b):0;
   let endedRush=false;
   if(p.wasRush){
     if(!p.reserved)s.rush=Math.max(0,s.rush-1);
@@ -1221,14 +1280,35 @@ function settle(p){
       s.rushStreak=0;
     }
   }
-s.cash+=gain;s.digits=p.result;s.lastInk=p.inkLevel??0;s.last=p.win?'大当り　+'+fmt(gain)+' 円':'次の発射を待機中';if(p.win){s.tickets+=2;log('HIT','大当り ＋'+fmt(gain)+'円（'+(parts.length?parts.map(part=>part.name+' '+mx(part.factor)).join(' × ')+' / ':'')+'合計 '+mx(rate)+'）・チケット＋2枚')}else log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
-if(p.win&&!p.wasRush){
-  s.rushJudge={enter:!!p.enter,tier:p.enter?(p.tier||drawRushTier()):null,revival:!!p.enter&&Math.random()<.18,bonusIndex:parts.length};
+  s.cash+=gain;
+  s.digits=p.result;
+  s.board=p.board||reels.legacy(p.result);
+  s.lastInk=p.inkLevel??0;
+  if(p.win){
+    s.tickets+=2;
+    s.last='大当り　+'+fmt(gain)+' 円';
+    const factors=parts.length?parts.map(part=>part.name+' '+mx(part.factor)).join(' × ')+' / ':'';
+    log('HIT','大当り ＋'+fmt(gain)+'円（'+factors+'合計 '+mx(rate)+'）・チケット＋2枚');
+    if(!p.wasRush){
+      s.rushJudge={enter:!!p.enter,tier:p.enter?(p.tier||drawRushTier()):null,revival:!!p.enter&&Math.random()<.18,bonusIndex:parts.length};
+    }
+    recordUnlocks(previousUnlocks);
+  }else if(charge){
+    const stats=roundStats();
+    stats.charges=(stats.charges||0)+1;
+    stats.chargeTotal=(stats.chargeTotal||0)+gain;
+    s.last='チャージ　＋'+fmt(gain)+'円';
+    log('CHARGE',s.last+'（このラウンドで'+stats.charges+'回目）');
+  }else{
+    s.last='次の発射を待機中';
+    log('SPIN',p.reach?'リーチはずれ。':'図柄不揃い。');
+  }
+  recordSpin(p,{gain,rate,payout,base,parts});
+  secureGoal();
+  s.pending=null;
+  persist();
+  return {gain,rate,parts,base,endedRush,charge};
 }
-if(p.win)recordUnlocks(previousUnlocks);
-recordSpin(p,{gain,rate,payout,base,parts});
-secureGoal();
-s.pending=null;persist();return {gain,rate,parts,base,endedRush}}
 function showDialog(title,body,ok='閉じる'){$('dialog').scrollTop=0;$('dialogtitle').textContent=title;$('dialogbody').innerHTML=body;$('dialogok').textContent=ok;if(!$('dialog').open)$('dialog').showModal()}
 const rewards = {
   tickets: {name:'仕入れ券', text:'チケットを4枚獲得。装備の購入・強化に使える。'},
@@ -1302,7 +1382,7 @@ function resetRun(){
   railSound.theme(null);
   s=fresh(s.bestClear,s.book,s.machine);
   s.draft=drawEquipment();
-  digits=s.digits;reelInk=0;
+  stopBoard({result:s.digits});reelInk=0;
   hot=false;
   message(s.last);
   paint();
@@ -1817,7 +1897,7 @@ function announceHold(){
   return true;
 }
 async function rewindReels(){
-  const tracks=digits.map(()=>({stop:920}));
+  const tracks=boardView.stops.map(()=>({stop:920}));
   railSound.cue('rewind',.7);
   message('逆走変動','reach');
   if(reduced())return rest(520);
@@ -1825,7 +1905,7 @@ async function rewindReels(){
   await new Promise(resolve=>{
     function frame(now){
       const t=Math.min(1,Math.max(0,(now-start)/920));
-      reelPositions=digits.map(n=>n-1+9*(1-t*t*(3-2*t)));
+      reelPositions=boardView.stops.map((n,i)=>n+reels.layout(boardView.code).strips[i].length*(1-t*t*(3-2*t)));
       paint(t*920,tracks);
       if(t===1)resolve();else requestAnimationFrame(frame);
     }
@@ -1922,7 +2002,7 @@ async function midnightReach(p){
   cabinet.classList.remove('prism-lit');
 }
 async function showRushResult(p){
-  digits=[...p.result];hot=p.win;reelPositions=null;
+  stopBoard(p);
   paint();
   hideFilm();
   if(p.win)railSound.cue('reach-arrival',.7);
@@ -2002,12 +2082,12 @@ async function specialReach(p){
   await rest(blackout?1000:200);
   if(blackout)$('fx').className='fx';
 }
-// Each reel traverses the same cyclic strip. Its saved result determines the
+// Each reel traverses its own cyclic strip. Its saved result determines the
 // total travel in advance, so slowing down never swaps the symbol on screen.
-function reelTrack(start,value,stop,brake){
+function reelTrack(start,value,stop,brake,length){
   const minimum=Math.ceil((stop-brake/2)*.0038);
   const base=start+minimum;
-  const end=base+(value-1-base%strip.length+strip.length)%strip.length;
+  const end=base+(value-base%length+length)%length;
   return {start,end,stop,brake};
 }
 function reelPosition(track,time){
@@ -2038,7 +2118,7 @@ async function comebackReach(value){
 }
 async function showReachStop(won){
   $('cabinet').dataset.buildup=won?'win':'miss';
-  message(won?'図柄揃い':'中央図柄 停止',won?'hit':'reach');
+  message(won?reels.names[boardView.line]+'揃い！':'中央図柄 停止',won?'hit':'reach');
   if(reduced())return rest(reachStopMs);
   if(won){
     const start=performance.now();
@@ -2093,11 +2173,15 @@ async function rollSymbols(p){
   const leftStop=p.reach?2150:900;
   const rightStop=p.reach?3350:1350;
   const middleStop=p.reach?8500:1750;
-  const tracks=[
-    reelTrack(digits[0]-1,p.result[0],leftStop,p.reach?1100:400),
-    reelTrack(digits[1]-1,p.reach?p.result[0]:p.result[1],middleStop,p.reach?4950:550),
-    reelTrack(digits[2]-1,p.result[2],rightStop,p.reach?1250:500)
-  ];
+  const next=p.board||reels.legacy(p.result);
+  const startValues=reels.values(boardView,[0,0,0]);
+  const tracks=reels.layout(next.code).strips.map((strip,lane)=>{
+    const start=boardView.code===next.code?boardView.stops[lane]:strip.indexOf(startValues[lane]);
+    const target=lane===1&&p.reach?next.target:next.stops[lane];
+    return reelTrack(start,target,[leftStop,middleStop,rightStop][lane],
+      (p.reach?[1100,4950,1250]:[400,550,500])[lane],strip.length);
+  });
+  boardView=next;
   // Both outcomes travel along this same track until the center lands.
   const center=tracks[1];
   const approach={...center,stop:7660,brake:4050,end:center.end-.46};
@@ -2230,9 +2314,7 @@ async function rollSymbols(p){
   }else await advance(middleStop);
   const comeback=p.win&&!p.wasRush&&!!p.falseStop;
   const firstWin=p.win&&!comeback;
-  digits=[...p.result];
-  if(comeback)digits[1]=p.falseStop;
-  hot=firstWin;reelPositions=null;signalCount=0;
+  stopBoard(p,comeback);signalCount=0;
   delete $('screen').dataset.signalStep;
   $('markers').hidden=true;
   paint();
@@ -2247,7 +2329,7 @@ async function rollSymbols(p){
     if(comeback){
       if(s.machine)await mythReturn();
       else await comebackReach(p.result[0]);
-      digits=[...p.result];hot=true;
+      stopBoard(p);
       paint();
       hideFilm();
       railSound.cue('reach-arrival',.72);
@@ -2501,8 +2583,17 @@ async function startSpin(p){
   }
   const streak=s.rushStreak;
   const result=settle(p);
-  if(s.goalReached)render();
-  if(p.win){
+  if(s.goalReached||result.charge)render();
+  if(result.charge){
+    const prize=$('charge');
+    prize.querySelector('b').textContent='＋'+fmt(result.gain)+'円';
+    prize.hidden=false;
+    message('チャージ　◆　このラウンドで'+roundStats().charges+'回目','hit');
+    railSound.cue('collect',.65);
+    await rest(1250);
+    prize.hidden=true;
+    message(s.last);
+  }else if(p.win){
     if(p.wasRush){
       $('cabinet').dataset.service='hit';
       $('rushRoute').textContent=rushSpec().label+'RUSH '+s.rushStreak+'連目';
@@ -2580,7 +2671,7 @@ async function startSpin(p){
 }
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
 $('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};
-$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。「スペック・記録」（小さい画面では「スペック」）を押すと機種スペック・各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備1つ、ランダムな装備1つから購入できます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットで装備を購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は売り切れになります。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。通常時は発射するたびに残り球数が1球減ります。アウトでも同じです。RUSH中は玉代だけを支払い、通常の残り球数は減りません。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器が発動し、保留に2個分の空きがあると、最後の1球でも2回抽選できます。追加の玉は不要です。RUSH中は残り回数の範囲で抽選し、抽選した分だけRUSHの回数を消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき1/'+normalOdds()+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。各列の図柄は1〜9の順に巡り、左、右、中央の順で止まります。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、未購入の候補だけを無料で入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。RUSH中は通常の残り球数を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常時は各ラウンド'+roundBalls+'球まで発射できます（延長電源で'+extendedBalls+'球）。残り0球になっても、盤面の玉と保留をすべて消化します。最後の当たりからもRUSHに突入・継続できます。目標達成でチケット5枚を獲得し、その後も残り球数の範囲で遊べます。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で通常の玉とRUSHを使い切るか、発射資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
+$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。「スペック・記録」（小さい画面では「スペック」）を押すと機種スペック・各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備、図柄を増やす増刷機が並びます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットで装備を購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は売り切れになります。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。通常時は発射するたびに残り球数が1球減ります。アウトでも同じです。RUSH中は玉代だけを支払い、通常の残り球数は減りません。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器が発動し、保留に2個分の空きがあると、最後の1球でも2回抽選できます。追加の玉は不要です。RUSH中は残り回数の範囲で抽選し、抽選した分だけRUSHの回数を消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき'+oddsText(normalOdds())+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。3×3の図柄は左、右、中央の順で止まります。横3本・斜め2本のどれかで同じ図柄が揃うと大当たりです。縦は対象外です。黄金の増刷機は7、紅蓮の増刷機は3を、レベルごとに左・右・中央の順で1つずつ追加します。対象図柄の揃いやすさは2倍、4倍、8倍。RUSHの確率は変わりません。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>通常時の外れの1/'+chargeOdds+'でチャージ！ BETの4.6倍（現在＋'+fmt(chargePayout(stake()))+'円）を獲得します。初期BETなら60球を打ち切っても、チャージ4回で第1ラウンドの目標に届きます。チャージは大当たりに含まず、倍率・チケット・RUSH抽選はつきません。始動ブースターの外れ回数には含みます。</p><p>大当たりの基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、未購入の候補だけを無料で入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。RUSH中は通常の残り球数を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常時は各ラウンド'+roundBalls+'球まで発射できます（延長電源で'+extendedBalls+'球）。残り0球になっても、盤面の玉と保留をすべて消化します。最後の当たりからもRUSHに突入・継続できます。目標達成でチケット5枚を獲得し、その後も残り球数の範囲で遊べます。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で通常の玉とRUSHを使い切るか、発射資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
 $('dialogok').onclick=()=>{
   if(s.phase==='starter'&&!$('dialogbody').querySelector('.lobby'))showDraft();
   else $('dialog').close();
@@ -2642,7 +2733,7 @@ if(s.pending?.type==='ball'){
   s.pending=null;
   if(spin){s.spin++;settle(spin)}
 }else if(s.pending)settle(s.pending);
-digits=s.digits;reelInk=s.lastInk??0;
+stopBoard({board:s.board,result:s.digits});reelInk=s.lastInk??0;
 message(s.phase==='next'?'ROUND CLEAR　◆　目標達成':s.phase==='clear'?'全ラウンド達成！':s.phase==='over'?'遊技終了　◆　目標未達':s.last);
 paint();
 rememberPairs();
