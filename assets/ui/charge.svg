@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 660 250">
+  <defs>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".16" stop-color="#75caff"/><stop offset=".36" stop-color="#12367a"/>
+      <stop offset=".48" stop-color="white"/><stop offset=".59" stop-color="#86cfff"/><stop offset=".78" stop-color="#12204e"/><stop offset="1" stop-color="#cbfdff"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".32" y2="1">
+      <stop stop-color="#ffae16"/><stop offset=".24" stop-color="#fff8ae"/><stop offset=".42" stop-color="#fff"/>
+      <stop offset=".46" stop-color="#ffdf4b"/><stop offset=".75" stop-color="#ff8100"/><stop offset="1" stop-color="#ffec62"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#24f6ff"/><stop offset=".28" stop-color="#0262d9"/><stop offset=".55" stop-color="#04114a"/><stop offset="1" stop-color="#1daaff"/>
+    </linearGradient>
+    <radialGradient id="lens">
+      <stop stop-color="#16fdff"/><stop offset=".5" stop-color="#0764ed"/><stop offset=".93" stop-color="#091665"/><stop offset="1" stop-color="#5bfaff"/>
+    </radialGradient>
+    <g id="fin" stroke-linejoin="round">
+      <path fill="url(#steel)" stroke="#031132" stroke-width="5" d="M297 77 5 25 71 104 49 103 115 171 95 174 165 219 302 196Z"/>
+      <path fill="url(#blue)" stroke="#c4ffff" stroke-width="4" d="M263 82 27 40 80 99 245 131ZM234 129 74 114 121 159 248 170ZM244 178 124 181 170 209 260 193Z"/>
+      <path fill="#abfcff" d="M35 45 254 90 236 97 62 69ZM93 126 234 144 121 143Z"/>
+      <path fill="url(#gold)" d="M271 76 120 25 153 55 277 86Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#fin"/><use xlink:href="#fin" transform="translate(660) scale(-1 1)"/>
+  <g transform="translate(330 124)">
+    <circle r="118" fill="url(#steel)" stroke="#051333" stroke-width="5"/>
+    <circle r="105" fill="#051636" stroke="#99ffff" stroke-width="3"/>
+    <circle r="96" stroke="#4ff" stroke-width="8" stroke-dasharray="13.5 5.35"/>
+    <circle r="85" fill="url(#lens)" stroke="url(#steel)" stroke-width="8"/>
+    <path d="M-73 -12A74 74 0 0 1 68 -28Q0 -55 -73 -12" fill="#fff" opacity=".63"/>
+  </g>
+  <path fill="url(#gold)" stroke="#562801" stroke-width="8" paint-order="stroke" d="M343 6 269 97H319L284 166 397 65H344L387 6Z"/>
+  <path fill="#fff" d="M347 9 282 91 335 40 377 9Z"/>
+  <path fill="#061338" stroke="url(#steel)" stroke-width="13" d="M103 106H573L522 214H71Z"/>
+  <path fill="url(#blue)" stroke="#60edff" stroke-width="3" d="M109 112H562L519 207H82Z"/>
+  <path fill="#e2ffff" d="M140 105 193 101 201 72 205 101 276 105 205 109 198 135 194 109ZM394 216 491 212 505 177 504 212 563 216 502 220 494 245 494 220Z"/>
+</svg>

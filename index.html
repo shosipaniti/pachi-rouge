@@ -18,7 +18,7 @@
 
 .machine{background:radial-gradient(ellipse at 50% 49%,#303247,#12131a 68%);padding:12px 14px}
 .cabinet{position:relative;width:min(100%,700px);margin:auto;aspect-ratio:4/5;background:#07080c url("./night-cabinet.webp?v=3") center/100% 100% no-repeat;border-radius:4%;container-type:inline-size;box-shadow:0 7px 18px #000a}
-.crown{position:absolute;top:7%;left:32%;width:36%;height:7%;display:grid;place-items:center;color:#e2ffee;letter-spacing:.12em;font:900 italic 4.4cqw "Noto Serif CJK JP",serif;text-shadow:0 1px 1px white,1px 3px #267269,0 0 9px #4af6ba}
+.crown{position:absolute;top:5%;left:32%;width:36%;height:7%;display:grid;place-items:center;color:#e2ffee;letter-spacing:.12em;font:900 italic 4.4cqw "Noto Serif CJK JP",serif;text-shadow:0 1px 1px white,1px 3px #267269,0 0 9px #4af6ba}
 .cabinet{--glass:polygon(44% 16%,57% 16%,68% 19%,77% 24%,84% 32%,88% 41%,87% 49%,84% 55%,78% 61%,70% 65%,58% 67%,43% 67%,31% 65%,21% 61%,15% 55%,12% 49%,11% 40%,14% 32%,20% 25%,28% 20%,36% 17%)}
 .cabinet:before{content:"";position:absolute;inset:0;clip-path:var(--glass);background:radial-gradient(ellipse at 50% 44%,#302b48 10%,#101122 55%);pointer-events:none;pointer-events:none}
 .window{position:absolute;inset:0;overflow:hidden;clip-path:var(--glass);pointer-events:none}
@@ -51,8 +51,8 @@
 #shoot,#handle,#pushCap{touch-action:none}
 .firing #handle span,#handle:active:enabled span{background:#91f7cd;color:#102820;box-shadow:0 0 12px #5bffc3aa}
 .cabinet .fieldwrap{inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none}
-.cabinet .screen{left:5%;width:90%;top:17%;height:40.5%;border:3px ridge #a9a3ab;border-radius:6% / 10%;background:#111120;box-shadow:0 0 0 2px #241823,0 4px 10px #080510;transition:inset .32s ease-out,width .32s ease-out,height .32s ease-out}
-.cabinet:is(.showtime,[data-sp="departure"]) .screen{left:2%;top:15.9%;width:96%;height:45%;border-color:#ffcf83}
+.cabinet .screen{left:2%;width:96%;top:12.5%;height:46%;border:3px ridge #a9a3ab;border-radius:6% / 10%;background:#111120;box-shadow:0 0 0 2px #241823,0 4px 10px #080510;transition:inset .32s ease-out,width .32s ease-out,height .32s ease-out}
+.cabinet:is(.showtime,[data-sp="departure"]) .screen{left:1%;top:12.5%;width:98%;height:49%;border-color:#ffcf83}
 .cabinet:is(.showtime,[data-sp="departure"]) .fieldwrap{opacity:0}
 #balls{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cabinet .fieldwrap{transition:opacity .3s}
@@ -130,7 +130,7 @@
 .rim-lamps:after{left:auto;right:0;transform:skewX(28deg)}
 .cabinet:is(.showtime,[data-sp]) .rim-lamps{--lens:var(--signal-light,#ffae55)}
 .cabinet[data-service] .rim-lamps{--lens:var(--rail)}
-</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=6"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
+</style><link rel="stylesheet" href="./assets/cutins/cutins.css?v=29"><link rel="stylesheet" href="./assets/lines.css?v=5"><link rel="stylesheet" href="./assets/run.css?v=1"><link rel="stylesheet" href="./assets/ui/game.css?v=7"><link rel="preload" as="image" href="./assets/cutins/night-service.webp"><link rel="preload" as="image" href="./assets/cutins/rail-symbols.webp">
 <header><div class="wrap top"><div class="brand">パチ<i>ローグ</i></div><div class="toptools"><button class="minor" id="audio" aria-label="サウンド切替"></button><button class="minor" id="help"><i data-icon="help"></i>遊び方</button></div></div></header>
 <main class="wrap"><div class="heading"><h1>遊技状況</h1><button type="button" id="runInfo"><span id="remaining"></span><small>成績 ›</small></button><span class="round" id="round"></span></div><div class="stats" id="stats"></div>
 <div class="grid"><div class="left"><section class="machine" aria-label="パチンコ台"><div class="machhead"><span id="missionNotice" role="status" hidden></span><button id="lineBook" class="machtitle" aria-label="スペック・記録" aria-haspopup="dialog" aria-controls="dialog"><b>01</b><span>夜光都市</span><span class="book-action"><i data-icon="book"></i><span>スペック<span>・記録</span></span></span></button><label class="cue-select">演出 <select id="cueMode" aria-label="演出カスタム">
@@ -140,7 +140,10 @@
   <div class="screen" id="screen">
       <canvas id="scene" width="960" height="540" aria-label="3×3の図柄。横3本と斜め2本で抽選"></canvas>
       <i class="rim-lamps" aria-hidden="true"></i>
-      <div id="charge" role="status" hidden><span>チャージ</span><b></b></div>
+      <div id="charge" role="status" aria-atomic="true" hidden>
+        <div class="charge-mark"><img src="./assets/ui/charge.svg" alt=""><strong>チャージ</strong></div>
+        <div class="charge-pay"><span></span><b></b><small></small></div>
+      </div>
       <div class="overlay"><span id="mode" class="mode"></span><span id="rushRoute"></span></div>
       <div id="film" hidden aria-hidden="true"><img alt=""></div>
       <div id="mythFx" hidden><i></i><i></i><i></i></div>
@@ -441,7 +444,8 @@ const sevenItem=19,threeItem=20;
 const stripCode=(sevens=s.gear[sevenItem],threes=s.gear[threeItem])=>4*sevens+threes;
 const chargeOdds=6;
 // Four charges net 800 yen after the default 60 shots at two yen each.
-const chargePayout=bet=>bet*23/5;
+const chargeBalls=115;
+const chargePayout=bet=>bet/25*chargeBalls;
 const oddsText=odds=>Number.isInteger(odds)?'1/'+odds:'約1/'+Number(odds.toFixed(2));
 const reliefThreshold=8;
 const reliefOdds=[null,15,13,11];
@@ -661,7 +665,7 @@ function machineSpecs(){
     </dl>
     <p>3×3図柄　横3本・斜め2本で大当たり</p>
     ${s.gear[sevenItem]||s.gear[threeItem]?`<p>通常時の図柄数　「7」が${3+s.gear[sevenItem]}個・「3」が${3+s.gear[threeItem]}個（全列合計）</p>`:''}
-    <p>通常時の外れの1/${chargeOdds}でチャージ　＋${fmt(chargePayout(stake()))}円</p>
+    <p>通常時の外れの1/${chargeOdds}でチャージ図柄が停止。<br>${chargeBalls}玉相当（＋${fmt(chargePayout(stake()))}円）を所持金に加算。</p>
     <table aria-label="RUSHの振り分けと継続率">
       <thead><tr><th>RUSH</th><th>振り分け</th><th>右打ち</th><th>継続率</th></tr></thead>
       <tbody>${tiers}</tbody>
@@ -1166,7 +1170,7 @@ function fieldFrame(){
     // Keep the balls visible over the LCD, dim the stationary rails under the reels.
     board.save();
     board.globalAlpha=flights.length ? .78 : .18;
-    const lcdBottom=Math.round(field.height*.565);
+    const lcdBottom=Math.round(field.height*.585);
     board.drawImage(railImage,0,0,field.width,lcdBottom,0,0,field.width,lcdBottom);
     drawWheel(wheelAngle);
     board.restore();
@@ -2384,7 +2388,7 @@ async function rollSymbols(p){
       railSound.cue('reach-arrival',.72);
       await showReachStop(true);
     }
-  }else{
+  }else if(!p.charge){
     railSound.cue('stop',.51,.75);
     await rest(p.wasRush?65:150);
   }
@@ -2586,6 +2590,31 @@ async function departureChallenge(judge){
   delete cabinet.dataset.sp;delete $('mult').dataset.bonus;
   $('fx').className='fx';message(judge.enter?rushSpec().label+'RUSH　▶ 右打ち開始':s.last);paint();
 }
+async function showCharge(gain){
+  const prize=$('charge');
+  const amount='＋'+fmt(gain)+'円';
+  const lastBall=!s.ballsLeft&&!s.air.length&&!s.stock.length;
+  let next='通常モードへ';
+  if(rushRemaining())next='RUSHに戻る';
+  else if(lastBall||s.endRequested)next=s.goalReached?'目標達成':'遊技終了';
+  prize.querySelector('span').textContent='払い出し　'+chargeBalls+'玉相当';
+  prize.querySelector('b').textContent=amount;
+  prize.querySelector('small').textContent='所持金に加算　▶　'+next;
+  message('チャージ図柄 停止');
+  prize.hidden=false;
+  try{
+    railSound.cue('stop',.46,1.2);
+    await rest(610);
+    prize.classList.add('paid');
+    railSound.cue('collect',.65);
+    await rest(1650);
+  }finally{
+    prize.hidden=true;
+    prize.classList.remove('paid');
+    message(s.last);
+  }
+}
+
 async function startSpin(p){
   reelInk=p.inkLevel??0;
   hot=false;
@@ -2634,14 +2663,7 @@ async function startSpin(p){
   const result=settle(p);
   if(s.goalReached||result.charge)render();
   if(result.charge){
-    const prize=$('charge');
-    prize.querySelector('b').textContent='＋'+fmt(result.gain)+'円';
-    prize.hidden=false;
-    message('チャージ　◆　このラウンドで'+roundStats().charges+'回目','hit');
-    railSound.cue('collect',.65);
-    await rest(1250);
-    prize.hidden=true;
-    message(s.last);
+    await showCharge(result.gain);
   }else if(p.win){
     if(p.wasRush){
       $('cabinet').dataset.service='hit';
@@ -2720,7 +2742,7 @@ async function startSpin(p){
 }
 $('minus').onclick=()=>{s.bet--;persist();render()};$('plus').onclick=()=>{if(shotCost(s.bet+1)>s.cash){showDialog('所持金が足りません','<p>今の所持金で発射できるBETを選んでください。</p>');return}s.bet++;persist();render()};
 $('audio').onclick=()=>{sound=!sound;syncMovieSound();if(sound)railSound.prepare();else railSound.sync();if(audioBus)audioBus.gain.setTargetAtTime(sound ? .82 : 0,context.currentTime,.012);try{localStorage.setItem('pb-sound',sound?'on':'off')}catch{}railSound.cue('ui',.65);render()};
-$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。「スペック・記録」（小さい画面では「スペック」）を押すと機種スペック・各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備、図柄を増やす増刷機が並びます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットで装備を購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は売り切れになります。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。通常時は発射するたびに残り球数が1球減ります。アウトでも同じです。RUSH中は玉代だけを支払い、通常の残り球数は減りません。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器が発動し、保留に2個分の空きがあると、最後の1球でも2回抽選できます。追加の玉は不要です。RUSH中は残り回数の範囲で抽選し、抽選した分だけRUSHの回数を消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき'+oddsText(normalOdds())+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。3×3の図柄は左、右、中央の順で止まります。横3本・斜め2本のどれかで同じ図柄が揃うと大当たりです。縦は対象外です。黄金の増刷機は7、紅蓮の増刷機は3を、レベルごとに左・右・中央の順で1つずつ追加します。対象図柄の揃いやすさは2倍、4倍、8倍。RUSHの確率は変わりません。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>通常時の外れの1/'+chargeOdds+'でチャージ！ BETの4.6倍（現在＋'+fmt(chargePayout(stake()))+'円）を獲得します。初期BETなら60球を打ち切っても、チャージ4回で第1ラウンドの目標に届きます。チャージは大当たりに含まず、倍率・チケット・RUSH抽選はつきません。始動ブースターの外れ回数には含みます。</p><p>大当たりの基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、未購入の候補だけを無料で入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。RUSH中は通常の残り球数を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常時は各ラウンド'+roundBalls+'球まで発射できます（延長電源で'+extendedBalls+'球）。残り0球になっても、盤面の玉と保留をすべて消化します。最後の当たりからもRUSHに突入・継続できます。目標達成でチケット5枚を獲得し、その後も残り球数の範囲で遊べます。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で通常の玉とRUSHを使い切るか、発射資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
+$('help').onclick=()=>showDialog('遊び方','<div class="manual"><details open><summary>① 台と装備を選ぶ</summary><p>台を選び、装備を購入・強化したら「遊技を始める」を押します。チケットは使わずに持ち越しても構いません。「スペック・記録」（小さい画面では「スペック」）を押すと機種スペック・各台の特性・解放条件・シナジー・ラウンド別料金を確認できます。対応する装備が2つ揃うとシナジーが自動で有効になります。演出カスタムは次の入賞から適用されます。先バレ・レバブル重視・違和感は対応する演出を増やし、一発告知は当たりの変動開始時に虹色で告知します。最終決戦の勝敗は決着まで表示しません。演出設定で追加した予告は装備の判定に影響しません。</p><p>開始時は始動ブースター、保留・配当系の装備、図柄を増やす増刷機が並びます。始動ブースターは通常回転で8連続ハズレを引くと、9回転目から次の初当たりまで発動します。発動中はLv.1で1/15、Lv.2で1/13、Lv.3で1/11。一撃必殺の発動中はこの確率も半分になります。初当たりでカウントは0に戻ります。アウトとRUSH中の回転はカウントの対象外です。開始時と各ラウンドの目標達成時は、チケットで装備を購入・強化できます。「購入」には未所持の装備が最大3つ並び、買った枠は売り切れになります。「強化」では今買った装備も含め、所持装備を選んでレベルアップできます。緋色の転写箔は銀図柄の2・4・6をレベル順に赤へ変えます。朱印の配当盤は赤図柄が3つ揃ったときに発動し、転写箔の倍率とも重なります。初回は装備により3〜9枚、強化は現在のレベルごとに2枚加算されます。所持装備はLv.3まで強化でき、最大レベルの装備はそれ以上強化できません。購入を見送ってチケットを持ち越すこともできます。</p></details><details><summary>② 発射して図柄を揃える</summary><p>発射ボタン・右のハンドル・スペースキーを押している間は約0.6秒ごとに1球発射。玉は左のレールを上がり、盤面上部で左右に分かれます。「自動」は通常時に左、RUSH中に右を選びます。1球の費用はBETの1/25。左打ちは鎧釘と風車を抜け、道釘・ジャンプ釘を経て中央のヘソを狙います。右打ちは盤面右のスルーを通過すると、RUSH中は下流の電チューが開きます。通常時はヘソ、右打ち時は電チューに入ると1回転します。通常時は発射するたびに残り球数が1球減ります。アウトでも同じです。RUSH中は玉代だけを支払い、通常の残り球数は減りません。「入賞まで連射」はチェックを外すと次の発射から停止します。保留の上限は深海ノアが8個、他の台は4個です。多段保留庫を1段階強化するごとに4個増えます。並列抽選器が発動し、保留に2個分の空きがあると、最後の1球でも2回抽選できます。追加の玉は不要です。RUSH中は残り回数の範囲で抽選し、抽選した分だけRUSHの回数を消費します。保留は抽選した順番に消化します。白→青→緑→赤→金の順に大当りの期待度が上がります。初当たり確率が1/18のとき、赤保留は約84%、金保留は約96%が大当りです。赤・金はどちらも必ずSPリーチに発展します。満杯時の追加入賞は抽選されません。通常時の大当りはヘソ入賞1回につき'+oddsText(normalOdds())+'、RUSH中は電チュー入賞1回につき約1/'+(1/rushHit()).toFixed(2)+'。入賞時の先バレ、変動時の振動予告はチャンス。3×3の図柄は左、右、中央の順で止まります。横3本・斜め2本のどれかで同じ図柄が揃うと大当たりです。縦は対象外です。黄金の増刷機は7、紅蓮の増刷機は3を、レベルごとに左・右・中央の順で1つずつ追加します。対象図柄の揃いやすさは2倍、4倍、8倍。RUSHの確率は変わりません。左右が揃うとリーチ。暁ノ不死鳥は封印突破、皆既日蝕、双鳳乱舞、鳳凰誕生、天弓一閃。深海ノアは深海共鳴、星海魚群、深海秘宝、蒼海激釣、海月交響に発展します。鳳凰の翼と深海のソナーは入賞時の先バレ。金に変わるとチャンス！</p><p>鳳凰誕生と蒼海激釣では液晶のレバーを下に引きます。天弓一閃は長押しで矢を放ち、海月交響はタップで音を重ねます。双鳳乱舞はPUSH連打。中央のPUSHやスペースキーでも参加できます。押し忘れや操作が途中のときは台が自動で補います。演出中の操作で当落・RUSH判定・配当は変わりません。夜光都市では、筐体の手前を左から右へ横切る夜行特急はリーチの予告。信号が3つ点灯すると特別進路が開きます。最後に中央も揃えば大当りです。通常時は中央が一つずれても、列車のライトが再点灯すると復活リーチへ発展します。信号待ちの場面では発車ベルに注目。ベルが鳴れば臨時便でSPへ発展。SPでは夜行門・跳開橋・電源復旧・終電突破のいずれかへ発展。電源復旧はPUSHで非常電源を起動し、列車が再発進すれば大当り。終電突破は踏切の警報と2回の心音が合図。筐体中央下のPUSHボタンで決着を見届けられます。自動でも進行します。</p></details><details><summary>③ 連鎖で配当を増やす</summary><p>通常時の外れの1/'+chargeOdds+'で中央にチャージ図柄が止まります。'+chargeBalls+'玉相当（現在＋'+fmt(chargePayout(stake()))+'円）を自動で所持金に加算します。発射できる残り球数は増えません。初期BETなら60球を打ち切っても、チャージ4回で第1ラウンドの目標に届きます。チャージは大当たりに含まず、倍率・チケット・RUSH抽選はつきません。始動ブースターの外れ回数には含みます。</p><p>大当たりの基本配当はBETの24倍。共鳴装置・土壇場の護符・連鎖の紋章・黄金の鈴・非常電源は条件を満たすたび倍率が連鎖します。配当中の「保留連」は、次の保留も当たりの合図。予告に合う装備の倍率を掛け合わせます。大当り増幅器はどの図柄でも倍率が発動します。配当のカウント中に中央のPUSHを押すと合計をすぐに表示できます。押さなくても獲得額は変わりません。大当りでチケット2枚、通常時の大当り後はRUSH突入チャレンジ。</p><p>画面上の「成績」で課題を確認できます。保留2個、リーチ3回、RUSH中の大当りで、毎ラウンドそれぞれチケットを1枚獲得。ショップごとに1回、未購入の候補だけを無料で入れ替えられます。保留満杯で発射が止まっても、長押しを続けると空きができた時点で再開します。暁ノ不死鳥と深海ノアでは、液晶に表示された条件を達成すればRUSH突入。夜光都市は青い特急と赤い普通列車が競り合います。中央PUSH（自動進行あり）の後、青い特急が勝てばRUSH突入。押し戻されても最後に逆転することがあります。赤い普通列車が勝つと通常モードを継続します。装備込みの突入率は通常時の初当りの'+entryPct()+'%。突入時にチケットの色を抽選します。'+Object.keys(rushTiers).map(id=>rushSpec(id)).map(t=>t.label+'（振分'+t.weight+'%）は右打ち'+t.spins+'回、継続率'+continuation(t.spins)).join('。')+'。右打ちで当たると同じ色の回数に戻り、すべて外れると通常に戻ります。RUSH中は通常の残り球数を消費せず、配当は2倍です。最終回転は専用演出で継続を判定します。加速コアの基礎倍率は次のラウンドにも持ち越します。</p></details><details><summary>④ 5ラウンドを突破する</summary><p>ラウンドごとに目標は3倍。玉代・BET・基本配当は2倍です。所持金は持ち越し、次のラウンドの25球分に満たない場合は差額を補充します。通常時は各ラウンド'+roundBalls+'球まで発射できます（延長電源で'+extendedBalls+'球）。残り0球になっても、盤面の玉と保留をすべて消化します。最後の当たりからもRUSHに突入・継続できます。目標達成でチケット5枚を獲得し、その後も残り球数の範囲で遊べます。達成後に所持金が目標を下回っても達成は有効です。発射ボタンの下でラウンド終了を選ぶと、発射済みの玉・保留・演出を消化してから終了します。装備はLv.3まで強化できます。突破時には3つの候補から報酬を1つ選べます。目標未達で通常の玉とRUSHを使い切るか、発射資金が尽きると終了です。</p></details><details><summary>⑤ 次の挑戦への引き継ぎ</summary><p>永続能力・シナジー発見記録・最高倍率・最高連数はこのブラウザに保存されます。装備と基礎倍率は挑戦ごとにリセット。過去に突破した最高ラウンド数だけ、次の挑戦の初期チケットが増えます（最大10枚で開始）。</p></details></div>');
 $('dialogok').onclick=()=>{
   if(s.phase==='starter'&&!$('dialogbody').querySelector('.lobby'))showDraft();
   else $('dialog').close();

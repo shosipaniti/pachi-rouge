@@ -507,24 +507,72 @@ body>header .top{max-width:1340px}
   background-image:url(../cutins/rail-symbols.webp);background-size:900% 300%;
   filter:drop-shadow(0 0 5px var(--item-color,#ffac65))
 }
+/* Charge lands in the center of the reels, then rises to reveal the payout. */
+.cabinet:has(#charge:not([hidden])) .fieldwrap{opacity:0}
 #charge:not([hidden]){
-  position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;pointer-events:none;
-  background:radial-gradient(ellipse at center,#172865f5 0%,#0b1639e6 37%,transparent 75%);
-  font:italic 1000 6.7cqw/1.1 system-ui;color:#fff;text-align:center;
-  text-shadow:0 .5cqw #071643,0 0 2cqw #36dfff;isolation:isolate
+  position:absolute;inset:0;z-index:6;pointer-events:none;isolation:isolate;
+  text-align:center;color:white;font:900 4cqw/1.1 system-ui;
+  background:radial-gradient(ellipse,#197fffcc 0%,#00163ad6 48%,#020a2566)
 }
-#charge::before{
-  position:absolute;content:"";inset:30% 4%;z-index:-1;transform:skewY(-5deg);
-  background:linear-gradient(90deg,transparent,#009ac4ba 15%,#102457 50%,#009ac4ba 85%,transparent);
-  border-block:.55cqw solid #c0ffff;box-shadow:0 0 2cqw #18ffff,inset 0 0 2cqw #18ffff;
-  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)
+#charge.paid{
+  background:radial-gradient(ellipse at 50% 21%,#19e0ff 0%,#0147b2 24%,#001343f7 55%,#010720fa)
 }
-#charge span{letter-spacing:.12em;-webkit-text-stroke:.14cqw #96faff}
-#charge b{font:italic 1000 8.2cqw/1.15 system-ui;color:#ffef9a;text-shadow:0 .55cqw #883000,0 0 1.6cqw #fa8122}
+#charge.paid::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-conic-gradient(from 5deg at 50% 23%,#38dcff57 0deg,transparent 1deg 6deg,#357fff88 6.5deg,transparent 8deg 14deg);
+  mask-image:linear-gradient(black 0% 24%,transparent 72%);
+}
+.charge-mark{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:64%;aspect-ratio:660/250;filter:drop-shadow(0 0 1.7cqw #18b8ff);
+}
+.charge-mark img{display:block;width:100%;height:100%}
+.charge-mark strong{
+  position:absolute;inset:42% 0 17% -2%;display:grid;place-items:center;
+  font:1000 7.5cqw/1 system-ui;transform:skew(-12deg);
+  color:#fff;letter-spacing:.05em;paint-order:stroke fill;-webkit-text-stroke:.95cqw #031548;
+  text-shadow:0 .65cqw #0097ce,0 1cqw #00072f;
+}
+#charge.paid .charge-mark{top:23%}
+.charge-pay{display:none}
+.paid .charge-pay{
+  display:flex;flex-direction:column;position:absolute;inset:44% 0 3%;
+  justify-content:space-evenly;align-items:center;white-space:nowrap;
+  font-variant-numeric:tabular-nums;text-shadow:0 .45cqw #03062e;
+}
+.charge-pay span{
+  font-weight:800;letter-spacing:.05em;color:#c0ffff;
+  background:linear-gradient(90deg,transparent,#021131d6 14% 86%,transparent);
+  padding:.5cqw 9cqw;
+}
+.charge-pay b{
+  font:italic 1000 14cqw/1.06 Arial,system-ui,sans-serif;
+  color:#ffde5b;letter-spacing:-.035em;padding-inline:2cqw;
+  text-shadow:0 .55cqw #843005,0 .86cqw #260505,0 0 2.3cqw #ff7b0055;
+}
+@supports (background-clip:text){
+  .charge-pay b{
+    background:linear-gradient(#fff9b0 18%,#fff 34%,#ffed75 47%,#ff9b00 51%,#ffeb49 73%,#fff6ba 86%);
+    background-clip:text;color:transparent;-webkit-text-stroke:.22cqw #fff3a2;text-shadow:none;
+    filter:drop-shadow(0 .65cqw #8b3500) drop-shadow(0 .48cqw #17040b)
+  }
+}
+.charge-pay small{
+  width:86%;padding:1.1cqw 0;font-size:3.6cqw;
+  background:linear-gradient(90deg,transparent,#125098 20%,#15367a 80%,transparent);
+  border-block:1px solid;border-image:linear-gradient(90deg,transparent,#4decff,transparent) 1
+}
 @media(prefers-reduced-motion:no-preference){
-  #charge:not([hidden]){animation:charge-in .3s ease-out both}
-  @keyframes charge-in{from{transform:scale(.65);opacity:0}65%{transform:scale(1.09)}to{transform:scale(1);opacity:1}}
+  #charge:not(.paid) .charge-mark{animation:charge-stop .36s ease-out both}
+  #charge.paid .charge-mark{transition:top .22s ease-out}
+  .paid .charge-pay{animation:charge-rise .24s .09s ease-out both}
+  .charge-pay b{animation:charge-impact .35s .17s ease-out both}
+  @keyframes charge-stop{
+    from{transform:translate(-50%,-105%) scale(.47)}
+    65%{transform:translate(-50%,-44%) scale(1.08)}
+  }
+  @keyframes charge-rise{from{transform:translateY(18%);opacity:0}}
+  @keyframes charge-impact{from{transform:scale(.55)}65%{transform:scale(1.1)}}
 }
 .cabinet .screen .overlay{top:0}
 .cabinet .screen .screenmsg{bottom:0}
