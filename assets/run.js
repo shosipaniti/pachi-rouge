@@ -84,7 +84,7 @@ function showRunReport(){
   const banner=clear?'全ラウンド制覇':ended?'遊技終了':'今回の遊技';
   const missing=Math.max(0,s.goal-s.cash);
   const hint=clear?'全5ラウンドの目標を達成しました':
-    ended?(s.cash<shotCost(0)?'発射資金が不足':'通常回転が終了')+'　目標まであと '+fmt(missing)+' 円':
+    ended?(s.cash<shotCost(0)?'発射資金が不足':'通常の玉を打ち切りました')+'　目標まであと '+fmt(missing)+' 円':
     s.goalReached?'目標達成！ 自分のタイミングで終了できます':'目標まであと '+fmt(missing)+' 円';
   const best=s.book.scores?.[s.machine];
   const checkpoints=Array.from({length:5},(_,i)=>{
