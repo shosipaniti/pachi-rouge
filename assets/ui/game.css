@@ -528,3 +528,7 @@ body>header .top{max-width:1340px}
 }
 .cabinet .screen .overlay{top:0}
 .cabinet .screen .screenmsg{bottom:0}
+
+/* Keep the small corner symbols for cutaways only. */
+.cabinet #film[hidden] ~ #markers{display:none}
+.cabinet .screen::after{background:none}
